@@ -30,7 +30,8 @@
       :calculation="step.calculation"
       @next="next"
     />
-    <SplitStep
+    <component
+      :is="step.calculation.operator === 'add' ? SplitStep : TakeAwaySplitStep"
       v-else-if="step.kind === 'split'"
       :key="`split-${turn}`"
       :step="step"
@@ -70,6 +71,7 @@ import PlacementStep from '../components/PlacementStep.vue'
 import PractiseStep from '../components/PractiseStep.vue'
 import SplitStep from '../components/SplitStep.vue'
 import TakeAwayHelpStep from '../components/TakeAwayHelpStep.vue'
+import TakeAwaySplitStep from '../components/TakeAwaySplitStep.vue'
 import TakeAwayStep from '../components/TakeAwayStep.vue'
 import TensStep from '../components/TensStep.vue'
 import UnderstandStep from '../components/UnderstandStep.vue'

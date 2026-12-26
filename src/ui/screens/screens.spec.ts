@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vite-plus/test'
 import { createMemoryHistory } from 'vue-router'
 import { EMPTY_PROGRESS } from '../../application/ports'
 import { fakeServices } from '../../application/testing/fakeServices'
+import { calculationId } from '../../domain/calculation/crossingTen'
+import { SUBTRACTION } from '../../domain/destination/Destination'
 import App from '../App.vue'
 import { createAppRouter } from '../router'
 import { servicesKey } from '../services'
@@ -218,5 +220,45 @@ describe('« Retour sur Terre »', () => {
     expect(app.findAll('[data-star="warm"]')).toHaveLength(1)
     await press(app, 'Cap sur la Lune')
     expect(app.findAll('[data-star="warm"]')).toHaveLength(0)
+  })
+})
+
+describe('découpe maligne de soustraction', () => {
+  it('explique les mauvaises coupes, puis passe par 10', async () => {
+    const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
+    const started = { streak: 1, successDays: ['a'], touched: true, lit: false }
+    // Tout est su sauf quatre calculs : avec ce hasard fixe, c’est 13 − 6 qui sort.
+    const records = {
+      ...Object.fromEntries(SUBTRACTION.calculations.map((c) => [calculationId(c), lit])),
+      '11−2': started,
+      '12−4': started,
+      '13−6': started,
+      '12−6': started,
+    }
+    const services = fakeServices({ duration: 5, tested: true, records })
+    const app = await openApp(services, '/terre/mission')
+    services.clock.set(1)
+    await findPair(app)
+    await press(app, 'Continuer')
+
+    expect(app.text()).toContain('Découpe maligne')
+    expect(app.text()).toContain('Comment couper 6 pour redescendre à 10 ?')
+    expect(app.find('.equation').text()).toBe('13 − 6')
+    expect(app.find('[aria-label="3 jetons dehors"]').exists()).toBe(true)
+
+    await press(app, '2 et 4')
+    expect(app.text()).toContain('Avec 2, on reste au-dessus de 10.')
+    await press(app, '4 et 2')
+    expect(app.text()).toContain('Avec 4, on passe en dessous de 10.')
+
+    await press(app, '3 et 3')
+    expect(app.text()).toContain('Oui ! Tu es à 10.')
+    expect(app.text()).toContain('13 − 3 − 3')
+    expect(app.text()).toContain('10 − 3 = 7')
+    expect(app.find('[aria-label="3 jetons retirés dehors"]').exists()).toBe(true)
+    expect(app.findAll('.choice')).toHaveLength(0)
+
+    await press(app, 'Continuer')
+    expect(app.text()).not.toContain('Oui ! Tu es à 10.')
   })
 })

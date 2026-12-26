@@ -247,18 +247,6 @@ describe('mission « Retour sur Terre »', () => {
     expect(services.repository.load().tested).toBe(false)
   })
 
-  it('fait comprendre avec la fusée, y compris un calcul déjà réussi', () => {
-    const records = Object.fromEntries(SUBTRACTION.calculations.map((c) => [calculationId(c), lit]))
-    const services = fakeServices({ ...EMPTY_PROGRESS, subtractionTested: true, records })
-    const mission = new Mission(services, SUBTRACTION)
-    services.clock.set(1)
-
-    for (let draw = 0; draw < 5; draw++) {
-      mission.next()
-      expect(ofKind(mission, 'understand').calculation.operator).toBe('subtract')
-    }
-  })
-
   it('ne pose que « 13 − 5 = ? » et attend la différence', () => {
     const { mission, services } = practisingSubtraction()
 
@@ -294,5 +282,66 @@ describe('mission « Retour sur Terre »', () => {
       additions.slice(Math.max(0, i - 4), i).includes(key),
     )
     expect(tooClose).toEqual([])
+  })
+})
+
+describe('découpe maligne de soustraction', () => {
+  const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
+  const allLit = () =>
+    Object.fromEntries(SUBTRACTION.calculations.map((c) => [calculationId(c), lit]))
+
+  function understanding(services = tested()) {
+    const mission = new Mission(services, SUBTRACTION)
+    services.clock.set(1)
+    mission.next()
+    return mission
+  }
+
+  it('découvre un calcul nouveau avec la fusée, puis alterne avec la découpe', () => {
+    const mission = understanding()
+    const kinds = [mission.step.kind]
+    for (let draw = 0; draw < 2; draw++) {
+      mission.next()
+      kinds.push(mission.step.kind)
+    }
+
+    expect(kinds).toEqual(['understand', 'split', 'understand'])
+  })
+
+  it('propose trois coupes dont une mène à 10, et la fusée sous 4 à retirer', () => {
+    const services = {
+      ...fakeServices({ ...EMPTY_PROGRESS, tested: true, records: allLit() }),
+      random: seeded(7),
+    }
+    const mission = understanding(services)
+
+    const seen = new Set<string>()
+    for (let draw = 0; draw < 100; draw++) {
+      const step = mission.step
+      if (step.kind !== 'understand' && step.kind !== 'split') throw new Error(step.kind)
+      const { left, right } = step.calculation
+      seen.add(step.kind)
+      expect(step.kind).toBe(right >= 4 ? 'split' : 'understand')
+      if (step.kind === 'split') {
+        expect(new Set(step.choices).size).toBe(3)
+        expect(step.choices).toContain(left - 10)
+        expect(step.choices.every((first) => first >= 1 && first < right)).toBe(true)
+      }
+      mission.next()
+    }
+    expect([...seen].toSorted()).toEqual(['split', 'understand'])
+  })
+
+  it('n’accepte que la première part qui mène à 10', () => {
+    const mission = understanding(
+      fakeServices({ ...EMPTY_PROGRESS, tested: true, records: allLit() }),
+    )
+    const { calculation, choices } = ofKind(mission, 'split')
+    const toTen = calculation.left - 10
+
+    mission.chooseSplit(choices.find((first) => first !== toTen)!)
+    expect(ofKind(mission, 'split').status).toBe('incorrect')
+    mission.chooseSplit(toTen)
+    expect(ofKind(mission, 'split').status).toBe('correct')
   })
 })

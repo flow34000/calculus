@@ -1,8 +1,7 @@
 import { resultOf, type Calculation } from '../domain/calculation/Calculation'
 import { calculationId, pairKey } from '../domain/calculation/crossingTen'
-import { makeTen } from '../domain/calculation/makeTen'
 import type { Destination } from '../domain/destination/Destination'
-import { splitChoices } from '../domain/exercise/splitChoices'
+import { splitChoices, splitParts } from '../domain/exercise/splitChoices'
 import { tenHunt, type TenHunt } from '../domain/exercise/tenHunt'
 import {
   NEW_RECORD,
@@ -131,7 +130,7 @@ export class Mission {
   chooseSplit(first: number): void {
     const step = this.current
     if (step.kind !== 'split' || step.status === 'correct') return
-    const status = first === makeTen(step.calculation).toTen ? 'correct' : 'incorrect'
+    const status = first === splitParts(step.calculation).toTen ? 'correct' : 'incorrect'
     this.current = { ...step, chosen: first, status }
   }
 
@@ -189,8 +188,7 @@ export class Mission {
   /** La fusée pour découvrir un calcul, sinon la découpe maligne. */
   private understandStep(): Step {
     const calculation = this.pick()
-    const choices =
-      calculation.operator === 'add' ? splitChoices(calculation, this.services.random) : undefined
+    const choices = splitChoices(calculation, this.services.random)
     const discovering = !this.recordOf(calculationId(calculation)).touched && !this.rocketWasLast
     if (!choices || discovering) {
       this.rocketWasLast = true
