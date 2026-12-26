@@ -19,6 +19,14 @@ describe('nouvelle version', () => {
     expect(reload).toHaveBeenCalledOnce()
   })
 
+  it('s’applique aussi sur la carte du retour', async () => {
+    const { reload, onNewVersion } = await setup('/terre')
+
+    onNewVersion()
+
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
   it('ne coupe pas une mission : elle attend le retour à la carte', async () => {
     const { router, reload, onNewVersion } = await setup('/mission')
 

@@ -31,7 +31,7 @@ describe('écriture des calculs', () => {
   it('au bilan, pour les étoiles allumées comme pour les calculs qui chauffent', () => {
     const done = text(
       mount(MissionDone, {
-        props: { lit: [calculation], warm: [subtraction(12, 3)] },
+        props: { lit: [calculation], warm: [subtraction(12, 3)], map: '/' },
         global: { stubs: ['RouterLink'] },
       }),
     )

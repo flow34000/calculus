@@ -20,7 +20,7 @@
         class="cell"
         :type="interactive ? 'button' : undefined"
         :aria-label="interactive ? cellLabel(cell) : undefined"
-        @click="cell === 'orange' && $emit('take', index)"
+        @click="cell === takeable && $emit('take', index)"
       >
         <Token v-if="cell" :color="cell" class="token" />
       </component>
@@ -35,27 +35,36 @@
 import { computed } from 'vue'
 import Token, { type TokenColor } from './Token.vue'
 
-const props = defineProps<{ blue: number; orange?: number; interactive?: boolean }>()
+const props = withDefaults(
+  defineProps<{
+    blue: number
+    orange?: number
+    interactive?: boolean
+    /** La couleur des jetons qu'on peut sortir. */
+    takeable?: TokenColor
+  }>(),
+  { orange: 0, takeable: 'orange' },
+)
 defineEmits<{ take: [index: number] }>()
 
 const cells = computed<(TokenColor | null)[]>(() =>
   Array.from({ length: 10 }, (_, index) => {
     if (index < props.blue) return 'blue'
-    return index < props.blue + (props.orange ?? 0) ? 'orange' : null
+    return index < props.blue + props.orange ? 'orange' : null
   }),
 )
 
 const full = computed(() => cells.value.every(Boolean))
 
 const label = computed(() => {
-  const orange = props.orange ?? 0
-  const added = orange > 0 ? ` et ${orange} jetons orange` : ''
+  const added = props.orange > 0 ? ` et ${props.orange} jetons orange` : ''
   return `Fusée de 10 places : ${props.blue} jetons bleus${added}`
 })
 
 function cellLabel(cell: TokenColor | null): string {
-  if (cell === 'blue') return 'Jeton bleu'
-  return cell === 'orange' ? 'Jeton orange, toucher pour le sortir' : 'Place vide'
+  if (cell === null) return 'Place vide'
+  if (cell !== props.takeable) return 'Jeton bleu'
+  return cell === 'blue' ? 'Retirer un jeton de la fusée' : 'Jeton orange, toucher pour le sortir'
 }
 </script>
 
