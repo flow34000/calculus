@@ -3,13 +3,13 @@
   <StarIcon :state="lit.length ? 'known' : 'warm'" class="big-star" />
   <h1 class="title">{{ title }}</h1>
   <ul v-if="lit.length" class="list list--lit">
-    <li v-for="calculation in lit" :key="calculationId(calculation)">{{ written(calculation) }}</li>
+    <li v-for="calculation in lit" :key="calculationId(calculation)">{{ solved(calculation) }}</li>
   </ul>
   <section v-if="warm.length" class="warm">
     <h2>{{ lit.length ? 'Et ceux-là chauffent' : 'Ces calculs chauffent' }}</h2>
     <ul class="list">
       <li v-for="calculation in warm" :key="calculationId(calculation)">
-        <StarIcon state="warm" class="icon" />{{ calculation.left }} + {{ calculation.right }}
+        <StarIcon state="warm" class="icon" />{{ written(calculation) }}
       </li>
     </ul>
   </section>
@@ -20,7 +20,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { resultOf, type Calculation } from '../../domain/calculation/Calculation'
+import { resultOf, written, type Calculation } from '../../domain/calculation/Calculation'
 import { calculationId } from '../../domain/calculation/crossingTen'
 import StarIcon from './StarIcon.vue'
 
@@ -32,7 +32,7 @@ const title = computed(() => {
   return 'Mission terminée'
 })
 
-const written = (c: Calculation) => `${c.left} + ${c.right} = ${resultOf(c)}`
+const solved = (c: Calculation) => `${written(c)} = ${resultOf(c)}`
 </script>
 
 <style scoped>

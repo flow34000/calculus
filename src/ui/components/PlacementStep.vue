@@ -4,7 +4,7 @@
     <p class="lead">Question {{ step.rank }} sur {{ step.total }}. Réponds si tu sais.</p>
   </div>
   <p class="equation">
-    {{ step.calculation.left }} + {{ step.calculation.right }} =
+    {{ written(step.calculation) }} =
     <output class="box" aria-label="Ta réponse">{{ typed || '?' }}</output>
   </p>
   <Keypad @digit="type" @erase="erase" @submit="submit" />
@@ -13,6 +13,7 @@
 
 <script setup lang="ts">
 import type { Step } from '../../application/Mission'
+import { written } from '../../domain/calculation/Calculation'
 import { useTypedNumber } from '../composables/useTypedNumber'
 import Keypad from './Keypad.vue'
 

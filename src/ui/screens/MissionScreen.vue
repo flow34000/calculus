@@ -58,6 +58,7 @@
 import { computed, ref, shallowRef } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Mission, type Step } from '../../application/Mission'
+import type { Destination } from '../../domain/destination/Destination'
 import HelpStep from '../components/HelpStep.vue'
 import MissionDone from '../components/MissionDone.vue'
 import PlacementStep from '../components/PlacementStep.vue'
@@ -67,7 +68,8 @@ import TensStep from '../components/TensStep.vue'
 import UnderstandStep from '../components/UnderstandStep.vue'
 import { useServices } from '../services'
 
-const mission = new Mission(useServices())
+const props = defineProps<{ destination: Destination }>()
+const mission = new Mission(useServices(), props.destination)
 const step = shallowRef<Step>(mission.step)
 /** Change à chaque nouvelle question, pour repartir d'un composant vierge. */
 const turn = ref(mission.turn)
