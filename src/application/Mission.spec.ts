@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { subtraction } from '../domain/calculation/Calculation'
 import { calculationId } from '../domain/calculation/crossingTen'
-import { ADDITION, type Destination } from '../domain/destination/Destination'
+import { ADDITION, SUBTRACTION, type Destination } from '../domain/destination/Destination'
 import { Mission, type Step } from './Mission'
 import { EMPTY_PROGRESS } from './ports'
 import { fakeServices } from './testing/fakeServices'
@@ -25,6 +25,7 @@ function practising(services = tested()) {
 describe('destination', () => {
   /** La destination ne fournit que l’addition : des soustractions servent ici de doublure. */
   const other: Destination = {
+    ...ADDITION,
     calculations: Array.from({ length: 10 }, (_, i) => subtraction(18, i)),
   }
 
@@ -141,5 +142,81 @@ describe('mission', () => {
     const done = ofKind(mission, 'done')
     expect(done.warm).toEqual([calculation])
     expect(done.lit).toEqual([])
+  })
+})
+
+/** Hasard reproductible. */
+function seeded(seed: number) {
+  return () => {
+    seed = (seed * 16807) % 2147483647
+    return seed / 2147483647
+  }
+}
+
+describe('mission « Retour sur Terre »', () => {
+  const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
+
+  function practisingSubtraction(services = tested()) {
+    const mission = new Mission(services, SUBTRACTION)
+    services.clock.set(3)
+    mission.next()
+    return { mission, services }
+  }
+
+  it('commence par la chasse aux dizaines, sans le test de départ de l’addition', () => {
+    const services = fakeServices()
+    const mission = new Mission(services, SUBTRACTION)
+
+    expect(mission.step.kind).toBe('tens')
+    expect(services.repository.load().tested).toBe(false)
+  })
+
+  it('fait comprendre avec la fusée, y compris un calcul déjà réussi', () => {
+    const records = Object.fromEntries(SUBTRACTION.calculations.map((c) => [calculationId(c), lit]))
+    const services = fakeServices({ ...EMPTY_PROGRESS, tested: true, records })
+    const mission = new Mission(services, SUBTRACTION)
+    services.clock.set(1)
+
+    for (let draw = 0; draw < 5; draw++) {
+      mission.next()
+      expect(ofKind(mission, 'understand').calculation.operator).toBe('subtract')
+    }
+  })
+
+  it('ne pose que « 13 − 5 = ? » et attend la différence', () => {
+    const { mission, services } = practisingSubtraction()
+
+    for (let question = 0; question < 4; question++) {
+      const { calculation, format } = ofKind(mission, 'practise')
+      expect(format).toBe('result')
+      mission.answer(calculation.left - calculation.right)
+      expect(ofKind(mission, 'practise').status).toBe('correct')
+      mission.next()
+    }
+
+    const ids = Object.keys(services.repository.load().records)
+    expect(ids).toHaveLength(4)
+    expect(ids.every((id) => id.includes('−'))).toBe(true)
+  })
+
+  it('espace les deux soustractions liées à la même addition', () => {
+    const records = Object.fromEntries(SUBTRACTION.calculations.map((c) => [calculationId(c), lit]))
+    const services = {
+      ...fakeServices({ ...EMPTY_PROGRESS, tested: true, records }),
+      random: seeded(7),
+    }
+    const { mission } = practisingSubtraction(services)
+
+    const additions: string[] = []
+    for (let question = 0; question < 300; question++) {
+      const { left, right } = ofKind(mission, 'practise').calculation
+      additions.push([right, left - right].toSorted((a, b) => a - b).join('+'))
+      mission.next()
+    }
+
+    const tooClose = additions.filter((key, i) =>
+      additions.slice(Math.max(0, i - 4), i).includes(key),
+    )
+    expect(tooClose).toEqual([])
   })
 })

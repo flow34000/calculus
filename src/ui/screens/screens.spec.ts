@@ -32,6 +32,23 @@ async function answer(app: VueWrapper, value: number) {
   await press(app, 'Valider')
 }
 
+/** Joue la chasse aux dizaines. */
+async function findPair(app: VueWrapper) {
+  const numbers = app.findAll('.number').map((n) => Number(n.text()))
+  const [first, second] = [0, 1, 2]
+    .flatMap((i) => [0, 1, 2].map((j) => [i, j] as const))
+    .find(([i, j]) => i < j && numbers[i]! + numbers[j]! === 10)!
+  await app.findAll('.number')[first]!.trigger('click')
+  await app.findAll('.number')[second]!.trigger('click')
+  await answer(app, numbers[0]! + numbers[1]! + numbers[2]!)
+}
+
+function shownSubtraction(app: VueWrapper): [number, number] {
+  const match = /(\d+) − (\d)/.exec(app.find('.equation').text())
+  if (!match) throw new Error('Aucune soustraction affichée')
+  return [Number(match[1]), Number(match[2])]
+}
+
 /** Les deux termes du calcul affiché. */
 function shownTerms(app: VueWrapper): [number, number] {
   const match = /(\d) \+ (\d)/.exec(app.find('.equation').text())
@@ -65,13 +82,7 @@ describe('écrans', () => {
     const app = await openApp(services)
     await press(app, 'Décoller')
 
-    const numbers = app.findAll('.number').map((n) => Number(n.text()))
-    const [first, second] = [0, 1, 2]
-      .flatMap((i) => [0, 1, 2].map((j) => [i, j] as const))
-      .find(([i, j]) => i < j && numbers[i]! + numbers[j]! === 10)!
-    await app.findAll('.number')[first]!.trigger('click')
-    await app.findAll('.number')[second]!.trigger('click')
-    await answer(app, numbers[0]! + numbers[1]! + numbers[2]!)
+    await findPair(app)
     expect(app.text()).toContain('Oui !')
 
     services.clock.set(1)
@@ -100,5 +111,92 @@ describe('écrans', () => {
 
     expect(app.text()).toContain('Mission terminée')
     expect(app.text()).toContain('Ces calculs chauffent')
+  })
+})
+
+/** Le calcul tel qu'il se réécrit pendant qu'on retire les jetons. */
+const rewriting = (app: VueWrapper) => app.find('.card .result').text()
+
+const current = (app: VueWrapper) => app.find('[aria-current="page"]').text()
+
+describe('« Retour sur Terre »', () => {
+  const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
+  const stars = (app: VueWrapper) => app.findAll('[data-star]')
+
+  it('l’application s’ouvre sur la Lune, et un onglet montre la carte du retour', async () => {
+    const records = { '11−2': lit, '11−9': lit, '18−9': lit }
+    const app = await openApp(fakeServices({ duration: 5, tested: true, records }))
+    expect(current(app)).toBe('Cap sur la Lune')
+    expect(app.text()).toContain('0 étoile allumée sur 36')
+
+    await press(app, 'Retour sur Terre')
+
+    expect(current(app)).toBe('Retour sur Terre')
+    expect(app.text()).toContain('3 étoiles allumées sur 36')
+    const known = stars(app).flatMap((star, i) =>
+      star.attributes('data-star') === 'known' ? [i] : [],
+    )
+    // Le petit terme retiré d’abord (20 étoiles), puis le grand.
+    expect(known).toEqual([0, 19, 20])
+  })
+
+  it('le trajet va de la Terre vers la Lune à l’aller, et en sens inverse au retour', async () => {
+    const app = await openApp(fakeServices())
+    const rise = () =>
+      Number(stars(app).at(-1)!.attributes('y')) - Number(stars(app)[0]!.attributes('y'))
+    expect(rise()).toBeLessThan(0)
+
+    await press(app, 'Retour sur Terre')
+
+    expect(rise()).toBeGreaterThan(0)
+  })
+
+  it('une mission : retirer les jetons, se tromper, revoir, réussir, retrouver la carte', async () => {
+    const services = fakeServices()
+    const app = await openApp(services)
+    await press(app, 'Retour sur Terre')
+    await press(app, 'Décoller')
+    expect(app.text()).toContain('Chasse aux dizaines')
+
+    services.clock.set(1)
+    await findPair(app)
+    await press(app, 'Continuer')
+    // Avec ce hasard fixe : 14 − 5, soit 4 jetons dehors puis 1 dans la fusée.
+    expect(app.text()).toContain('14 − 5')
+    expect(rewriting(app)).toBe('14 − 5 = ?')
+    expect(app.text()).toContain('Encore 5 jetons à retirer')
+    expect(app.findAll('button[aria-label="Retirer un jeton de la fusée"]')).toHaveLength(0)
+
+    for (const expected of ['13 − 4', '12 − 3', '11 − 2', '10 − 1']) {
+      await press(app, 'Retirer un jeton dehors')
+      expect(rewriting(app)).toBe(`14 − 5 = ${expected}`)
+    }
+    expect(app.text()).toContain('Encore 1 jeton à retirer')
+    await press(app, 'Retirer un jeton de la fusée')
+    expect(rewriting(app)).toBe('14 − 5 = 10 − 1 = 9')
+    expect(app.findAll('button[aria-label="Retirer un jeton de la fusée"]')).toHaveLength(0)
+
+    services.clock.set(3)
+    await press(app, 'Continuer')
+    const [left, right] = shownSubtraction(app)
+    await answer(app, 1)
+    await press(app, 'Montre-moi')
+    expect(app.text()).toContain('Regarde la fusée')
+    await press(app, 'Je le refais')
+    await answer(app, left - right)
+    expect(app.text()).toContain(`Oui, c’est ${left - right}`)
+
+    await press(app, 'Suivant')
+    const [nextLeft, nextRight] = shownSubtraction(app)
+    await answer(app, nextLeft - nextRight)
+    services.clock.set(5)
+    await press(app, 'Suivant')
+    expect(app.text()).toContain(`${nextLeft} − ${nextRight}`)
+
+    await press(app, 'Voir ma carte')
+    expect(current(app)).toBe('Retour sur Terre')
+    expect(app.findAll('[data-star="warm"]')).toHaveLength(1)
+    await press(app, 'Cap sur la Lune')
+    expect(app.findAll('[data-star="warm"]')).toHaveLength(0)
   })
 })

@@ -14,7 +14,7 @@
     </ul>
   </section>
   <p class="note">La comète t’attend pour la prochaine mission.</p>
-  <RouterLink to="/" replace class="primary home">Voir ma carte</RouterLink>
+  <RouterLink :to="map" replace class="primary home">Voir ma carte</RouterLink>
 </template>
 
 <script setup lang="ts">
@@ -24,7 +24,12 @@ import { resultOf, written, type Calculation } from '../../domain/calculation/Ca
 import { calculationId } from '../../domain/calculation/crossingTen'
 import StarIcon from './StarIcon.vue'
 
-const props = defineProps<{ lit: readonly Calculation[]; warm: readonly Calculation[] }>()
+const props = defineProps<{
+  lit: readonly Calculation[]
+  warm: readonly Calculation[]
+  /** La carte à retrouver. */
+  map: string
+}>()
 
 const title = computed(() => {
   if (props.lit.length === 1) return 'Tu as allumé une étoile'

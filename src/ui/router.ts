@@ -1,5 +1,5 @@
 import { createRouter, createWebHashHistory, type Router, type RouterHistory } from 'vue-router'
-import { ADDITION } from '../domain/destination/Destination'
+import { PLACES } from './places'
 import HomeScreen from './screens/HomeScreen.vue'
 import MissionScreen from './screens/MissionScreen.vue'
 
@@ -8,13 +8,10 @@ export function createAppRouter(history: RouterHistory = createWebHashHistory())
   return createRouter({
     history,
     routes: [
-      { path: '/', name: 'home', component: HomeScreen, props: { destination: ADDITION } },
-      {
-        path: '/mission',
-        name: 'mission',
-        component: MissionScreen,
-        props: { destination: ADDITION },
-      },
+      ...PLACES.flatMap((place) => [
+        { path: place.mapPath, component: HomeScreen, props: { place }, meta: { map: true } },
+        { path: place.missionPath, component: MissionScreen, props: { place } },
+      ]),
       { path: '/:pathMatch(.*)*', redirect: '/' },
     ],
   })

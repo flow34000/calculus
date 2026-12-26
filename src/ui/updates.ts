@@ -7,7 +7,7 @@ import type { Router } from 'vue-router'
 export function reloadOnlyOnMap(router: Router, reload: () => void): () => void {
   let pending = false
   const apply = () => {
-    if (pending && router.currentRoute.value.name === 'home') reload()
+    if (pending && router.currentRoute.value.meta['map']) reload()
   }
   router.afterEach(apply)
   return () => {

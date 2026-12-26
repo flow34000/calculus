@@ -1,7 +1,7 @@
 <template>
   <main class="screen" :class="step.kind === 'done' ? 'screen--night' : 'screen--day'">
     <header v-if="step.kind !== 'done'" class="header">
-      <RouterLink to="/" replace class="back" aria-label="Revenir à la carte">
+      <RouterLink :to="place.mapPath" replace class="back" aria-label="Revenir à la carte">
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M15 5l-7 7 7 7" />
         </svg>
@@ -23,7 +23,8 @@
       @answer="answer"
       @next="next"
     />
-    <UnderstandStep
+    <component
+      :is="step.calculation.operator === 'add' ? UnderstandStep : TakeAwayStep"
       v-else-if="step.kind === 'understand'"
       :key="`understand-${turn}`"
       :calculation="step.calculation"
@@ -45,12 +46,17 @@
       @next="next"
     />
     <HelpStep
-      v-else-if="step.kind === 'help'"
+      v-else-if="step.kind === 'help' && step.calculation.operator === 'add'"
       :calculation="step.calculation"
       :format="step.format"
       @retry="retry"
     />
-    <MissionDone v-else :lit="step.lit" :warm="step.warm" />
+    <TakeAwayHelpStep
+      v-else-if="step.kind === 'help'"
+      :calculation="step.calculation"
+      @retry="retry"
+    />
+    <MissionDone v-else :lit="step.lit" :warm="step.warm" :map="place.mapPath" />
   </main>
 </template>
 
@@ -58,18 +64,20 @@
 import { computed, ref, shallowRef } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Mission, type Step } from '../../application/Mission'
-import type { Destination } from '../../domain/destination/Destination'
 import HelpStep from '../components/HelpStep.vue'
 import MissionDone from '../components/MissionDone.vue'
 import PlacementStep from '../components/PlacementStep.vue'
 import PractiseStep from '../components/PractiseStep.vue'
 import SplitStep from '../components/SplitStep.vue'
+import TakeAwayHelpStep from '../components/TakeAwayHelpStep.vue'
+import TakeAwayStep from '../components/TakeAwayStep.vue'
 import TensStep from '../components/TensStep.vue'
 import UnderstandStep from '../components/UnderstandStep.vue'
+import type { Place } from '../places'
 import { useServices } from '../services'
 
-const props = defineProps<{ destination: Destination }>()
-const mission = new Mission(useServices(), props.destination)
+const props = defineProps<{ place: Place }>()
+const mission = new Mission(useServices(), props.place.destination)
 const step = shallowRef<Step>(mission.step)
 /** Change à chaque nouvelle question, pour repartir d'un composant vierge. */
 const turn = ref(mission.turn)

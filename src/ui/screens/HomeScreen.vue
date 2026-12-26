@@ -1,13 +1,18 @@
 <template>
   <main class="screen screen--night home">
     <header>
-      <h1>Cap sur la Lune</h1>
+      <h1 class="visually-hidden">{{ place.title }}</h1>
+      <nav class="tabs" aria-label="Destinations">
+        <RouterLink v-for="tab in PLACES" :key="tab.mapPath" :to="tab.mapPath" replace class="tab">
+          {{ tab.title }}
+        </RouterLink>
+      </nav>
       <p class="count">{{ summary }}</p>
     </header>
     <p v-if="unreadable" class="alert" role="alert">
       La sauvegarde n’a pas pu être relue. Elle est conservée de côté.
     </p>
-    <StarMap :stars="stars" />
+    <StarMap :stars="stars" :to-earth="place.destination.operator === 'subtract'" />
     <ul class="legend">
       <li v-for="item in LEGEND" :key="item.state">
         <StarIcon :state="item.state" class="icon" />{{ item.label }}
@@ -26,7 +31,7 @@
         {{ choice }} minutes
       </button>
     </fieldset>
-    <RouterLink to="/mission" class="primary">Décoller</RouterLink>
+    <RouterLink :to="place.missionPath" class="primary">Décoller</RouterLink>
   </main>
 </template>
 
@@ -34,11 +39,11 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { calculationId } from '../../domain/calculation/crossingTen'
-import type { Destination } from '../../domain/destination/Destination'
 import { NEW_RECORD, starState, type StarState } from '../../domain/mastery/CalculationRecord'
 import type { Duration } from '../../domain/session/sessionPlan'
 import StarIcon from '../components/StarIcon.vue'
 import StarMap from '../components/StarMap.vue'
+import { PLACES, type Place } from '../places'
 import { useServices } from '../services'
 
 const DURATIONS: readonly Duration[] = [5, 10]
@@ -48,17 +53,20 @@ const LEGEND: readonly { state: StarState; label: string }[] = [
   { state: 'known', label: 'je le sais' },
 ]
 
-const props = defineProps<{ destination: Destination }>()
+const props = defineProps<{ place: Place }>()
 const { repository } = useServices()
 const { records, duration: savedDuration } = repository.load()
 const unreadable = repository.hasUnreadableData()
 
-const stars = props.destination.calculations.map((c) =>
-  starState(records[calculationId(c)] ?? NEW_RECORD),
+/** Recalculées au changement d'onglet : l'écran est réutilisé. */
+const stars = computed(() =>
+  props.place.destination.calculations.map((c) =>
+    starState(records[calculationId(c)] ?? NEW_RECORD),
+  ),
 )
 const summary = computed(() => {
-  const lit = stars.filter((state) => state === 'known').length
-  return `${lit} ${lit > 1 ? 'étoiles allumées' : 'étoile allumée'} sur ${stars.length}`
+  const lit = stars.value.filter((state) => state === 'known').length
+  return `${lit} ${lit > 1 ? 'étoiles allumées' : 'étoile allumée'} sur ${stars.value.length}`
 })
 
 const duration = ref(savedDuration)
@@ -75,9 +83,30 @@ function choose(choice: Duration) {
   min-height: 36rem;
 }
 
-h1 {
-  font-size: 1.8rem;
-  line-height: 1.25;
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 2px solid var(--trail);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  border-bottom: 5px solid transparent;
+  color: var(--soft);
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.tab[aria-current='page'] {
+  border-color: var(--comet);
+  color: var(--white);
 }
 
 .count,

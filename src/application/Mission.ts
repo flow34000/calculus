@@ -21,7 +21,7 @@ export interface Services {
 }
 
 export type AnswerStatus = 'answering' | 'correct' | 'incorrect'
-/** `result` : 8 + 5 = ?   `missing` : 8 + ? = 13 */
+/** `result` : 8 + 5 = ?   `missing` : 8 + ? = 13, pour les additions seulement. */
 export type Format = 'result' | 'missing'
 
 export type Step =
@@ -78,7 +78,7 @@ export class Mission {
   private startedAt: number
   private askedAt: number
   private recentPairs: string[] = []
-  private practiceCount = 0
+  private additionsAsked = 0
   private rocketWasLast = false
   private questions = 0
   private current: Step
@@ -89,7 +89,8 @@ export class Mission {
     this.startedAt = services.clock.now()
     this.askedAt = this.startedAt
     this.litAtStart = new Set(this.all.map(calculationId).filter((id) => this.recordOf(id).lit))
-    this.current = services.repository.load().tested ? this.nextStep() : this.placementStep(1)
+    const toPlace = destination.hasPlacement && !services.repository.load().tested
+    this.current = toPlace ? this.placementStep(1) : this.nextStep()
   }
 
   get step(): Step {
@@ -186,7 +187,8 @@ export class Mission {
   /** La fusée pour découvrir un calcul, sinon la découpe maligne. */
   private understandStep(): Step {
     const calculation = this.pick()
-    const choices = splitChoices(calculation, this.services.random)
+    const choices =
+      calculation.operator === 'add' ? splitChoices(calculation, this.services.random) : undefined
     const discovering = !this.recordOf(calculationId(calculation)).touched && !this.rocketWasLast
     if (!choices || discovering) {
       this.rocketWasLast = true
@@ -197,8 +199,10 @@ export class Mission {
   }
 
   private practiseStep(): Step {
-    const format = this.practiceCount++ % 2 === 0 ? 'result' : 'missing'
     const calculation = this.pick()
+    // Le calcul à trou ne se pose que pour une addition, une fois sur deux.
+    const missing = calculation.operator === 'add' && this.additionsAsked++ % 2 === 1
+    const format = missing ? 'missing' : 'result'
     return { kind: 'practise', calculation, format, status: 'answering', helped: false }
   }
 

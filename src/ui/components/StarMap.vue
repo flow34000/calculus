@@ -1,6 +1,6 @@
 <template>
   <svg class="map" viewBox="0 0 362 470" role="img" :aria-label="summary">
-    <path :d="`${routeTo(stars.length - 1)}C46 90 90 56 141 56`" class="route" />
+    <path :d="fullRoute" class="route" />
     <path :d="routeTo(frontier === -1 ? stars.length - 1 : frontier)" class="travelled" />
     <circle cx="46" cy="492" r="46" fill="#4e8fe8" />
     <path d="M24 458c12-6 26-4 30 4s-6 12-16 11-20-9-14-15z" fill="#8fd6a8" />
@@ -42,11 +42,12 @@ import { computed } from 'vue'
 import type { StarState } from '../../domain/mastery/CalculationRecord'
 import StarIcon from './StarIcon.vue'
 
-const props = defineProps<{ stars: readonly StarState[] }>()
+/** `toEarth` : le trajet du retour, de la Lune vers la Terre. */
+const props = defineProps<{ stars: readonly StarState[]; toEarth?: boolean }>()
 
 const PER_ROW = 6
 
-/** La route serpente de la Terre (en bas) vers la Lune, une étoile par calcul. */
+/** La route serpente entre la Terre (en bas) et la Lune (en haut), une étoile par calcul. */
 function point(index: number) {
   const row = Math.floor(index / PER_ROW)
   const column = index % PER_ROW
@@ -55,12 +56,12 @@ function point(index: number) {
     row,
     heading,
     x: heading === 1 ? 46 + 54 * column : 316 - 54 * column,
-    y: 420 - 54 * row,
+    y: props.toEarth ? 150 + 54 * row : 420 - 54 * row,
   }
 }
 
 function routeTo(last: number): string {
-  let path = 'M46 446V420'
+  let path = props.toEarth ? 'M141 56C90 56 46 90 46 150' : 'M46 446V420'
   for (let index = 1; index <= last; index++) {
     const from = point(index - 1)
     const to = point(index)
@@ -69,6 +70,12 @@ function routeTo(last: number): string {
   }
   return path
 }
+
+/** Toutes les étoiles, puis l'arrivée. */
+const fullRoute = computed(() => {
+  const arrival = props.toEarth ? 'V446' : 'C46 90 90 56 141 56'
+  return `${routeTo(props.stars.length - 1)}${arrival}`
+})
 
 /** La comète attend sur la première étoile à découvrir. */
 const frontier = computed(() => props.stars.indexOf('new'))
