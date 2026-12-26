@@ -1,7 +1,7 @@
 <template>
   <div>
     <h1 class="title">Découpe maligne</h1>
-    <p class="lead">Comment couper {{ parts.taken }} pour redescendre à 10 ?</p>
+    <p class="lead">Comment couper {{ parts.taken }} pour redescendre à 10&nbsp;?</p>
   </div>
   <p class="equation">{{ written(step.calculation) }}</p>
   <Rocket :blue="10" />

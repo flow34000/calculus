@@ -242,7 +242,7 @@ describe('découpe maligne de soustraction', () => {
     await press(app, 'Continuer')
 
     expect(app.text()).toContain('Découpe maligne')
-    expect(app.text()).toContain('Comment couper 6 pour redescendre à 10 ?')
+    expect(app.text()).toContain('Comment couper 6 pour redescendre à 10\u00a0?')
     expect(app.find('.equation').text()).toBe('13 − 6')
     expect(app.find('[aria-label="3 jetons dehors"]').exists()).toBe(true)
 

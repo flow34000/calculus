@@ -94,8 +94,8 @@ export class Mission {
     this.startedAt = services.clock.now()
     this.askedAt = this.startedAt
     // Toutes les étoiles, y compris celles des calculs d'une autre destination.
-    const known = Object.keys(services.repository.load().records)
-    this.litAtStart = new Set(known.filter((id) => this.recordOf(id).lit))
+    const recordedIds = Object.keys(services.repository.load().records)
+    this.litAtStart = new Set(recordedIds.filter((id) => this.recordOf(id).lit))
     const toPlace = !services.repository.load()[PLACEMENT_DONE[destination.operator]]
     this.current = toPlace ? this.placementStep(1) : this.nextStep()
   }
