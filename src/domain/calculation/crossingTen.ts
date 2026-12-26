@@ -1,4 +1,4 @@
-import { addition, signOf, type Calculation } from './Calculation'
+import { addition, type Calculation } from './Calculation'
 
 /** Ordre d'apprentissage des paires : familles et résultats mélangés pour ne pas tourner en rond. */
 const PAIRS: readonly (readonly [number, number])[] = [
@@ -24,8 +24,8 @@ const PAIRS: readonly (readonly [number, number])[] = [
   [9, 9],
 ]
 
-export function calculationId(calculation: Calculation): string {
-  return `${calculation.left}${signOf(calculation)}${calculation.right}`
+export function calculationId({ left, operator, right }: Calculation): string {
+  return `${left}${operator === 'add' ? '+' : '−'}${right}`
 }
 
 /** Identique pour un calcul et son miroir : 2 + 9 et 9 + 2. */

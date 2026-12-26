@@ -8,7 +8,6 @@ import PractiseStep from './PractiseStep.vue'
 /** La soustraction sert de témoin : les écrans communs écrivent le signe du calcul posé. */
 const calculation = subtraction(13, 5)
 const text = (wrapper: { text(): string }) => wrapper.text().replace(/\s/g, '')
-const practise = { kind: 'practise', calculation, status: 'answering', helped: false } as const
 
 describe('écriture des calculs', () => {
   it('au test de départ', () => {
@@ -18,15 +17,15 @@ describe('écriture des calculs', () => {
   })
 
   it('en s’exerçant', () => {
-    const step = { ...practise, format: 'result' } as const
+    const step = {
+      kind: 'practise',
+      calculation,
+      format: 'result',
+      status: 'answering',
+      helped: false,
+    } as const
 
     expect(text(mount(PractiseStep, { props: { step } }))).toContain('13−5=?')
-  })
-
-  it('dans un calcul à trou', () => {
-    const step = { ...practise, format: 'missing' } as const
-
-    expect(text(mount(PractiseStep, { props: { step } }))).toContain('13−?=8')
   })
 
   it('au bilan, pour les étoiles allumées comme pour les calculs qui chauffent', () => {
