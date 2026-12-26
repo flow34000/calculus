@@ -1,10 +1,10 @@
 import { EMPTY_PROGRESS, type Progress, type ProgressRepository } from '../application/ports'
+import { parseProgress, serializeProgress } from '../application/progressFormat'
 
 const KEY = 'calculus.progress'
 const UNREADABLE_KEY = `${KEY}.unreadable`
-const VERSION = 1
 
-type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>
+type KeyValueStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 export class LocalStorageProgressRepository implements ProgressRepository {
   private readonly storage: KeyValueStore
@@ -22,7 +22,23 @@ export class LocalStorageProgressRepository implements ProgressRepository {
 
   save(progress: Progress): void {
     this.progress = progress
-    this.write(KEY, JSON.stringify({ version: VERSION, ...progress }))
+    this.write(KEY, serializeProgress(progress))
+  }
+
+  replace(progress: Progress): void {
+    this.save(progress)
+    this.unreadable = false
+  }
+
+  reset(): void {
+    this.progress = EMPTY_PROGRESS
+    this.unreadable = false
+    try {
+      this.storage.removeItem(KEY)
+      this.storage.removeItem(UNREADABLE_KEY)
+    } catch (error) {
+      console.warn('Effacement impossible', error)
+    }
   }
 
   hasUnreadableData(): boolean {
@@ -33,7 +49,7 @@ export class LocalStorageProgressRepository implements ProgressRepository {
   private read(): Progress {
     const raw = this.storage.getItem(KEY)
     if (raw === null) return EMPTY_PROGRESS
-    const progress = parse(raw)
+    const progress = parseProgress(raw)
     if (progress) return progress
     this.unreadable = true
     this.write(UNREADABLE_KEY, raw)
@@ -47,35 +63,4 @@ export class LocalStorageProgressRepository implements ProgressRepository {
       console.warn('Sauvegarde impossible', error)
     }
   }
-}
-
-function parse(raw: string): Progress | undefined {
-  let data: unknown
-  try {
-    data = JSON.parse(raw)
-  } catch {
-    return undefined
-  }
-  if (!isObject(data) || data['version'] !== VERSION) return undefined
-  // Chaque test de départ est absent des sauvegardes qui le précèdent.
-  const { duration, records, tested = false, subtractionTested = false } = data
-  if (typeof tested !== 'boolean' || typeof subtractionTested !== 'boolean') return undefined
-  if (duration !== 5 && duration !== 10) return undefined
-  if (!isObject(records) || !Object.values(records).every(isRecord)) return undefined
-  return { duration, tested, subtractionTested, records: records as Progress['records'] }
-}
-
-function isRecord(value: unknown): boolean {
-  return (
-    isObject(value) &&
-    Number.isInteger(value['streak']) &&
-    Array.isArray(value['successDays']) &&
-    value['successDays'].every((day) => typeof day === 'string') &&
-    typeof value['touched'] === 'boolean' &&
-    typeof value['lit'] === 'boolean'
-  )
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }

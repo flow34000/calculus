@@ -20,6 +20,10 @@ export const EMPTY_PROGRESS: Progress = {
 export interface ProgressRepository {
   load(): Progress
   save(progress: Progress): void
+  /** Met en place une progression venue d'ailleurs. */
+  replace(progress: Progress): void
+  /** Efface tout ce qui est enregistré, comme au premier lancement. */
+  reset(): void
   /** Vrai si une sauvegarde existait mais n'a pas pu être relue (elle est conservée de côté). */
   hasUnreadableData(): boolean
 }

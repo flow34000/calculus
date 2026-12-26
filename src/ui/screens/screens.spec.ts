@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createMemoryHistory } from 'vue-router'
 import { EMPTY_PROGRESS } from '../../application/ports'
 import { fakeServices } from '../../application/testing/fakeServices'
@@ -291,5 +291,131 @@ describe('« Retour sur Terre » avec une addition mêlée', () => {
     await press(app, 'Voir ma carte')
     await press(app, 'Cap sur la Lune')
     expect(app.findAll('[data-star="known"]')).toHaveLength(1)
+  })
+})
+
+/** Retient ce que l’application fait télécharger. */
+function watchDownloads() {
+  const downloads: { name: string; content: Blob }[] = []
+  let content: Blob
+  vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+    content = blob as Blob
+    return 'blob:calculus'
+  })
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    if (this.download) downloads.push({ name: this.download, content })
+  })
+  return downloads
+}
+
+async function chooseFile(app: VueWrapper, content: string) {
+  const input = app.find('input[type="file"]')
+  const files = [new File([content], 'progression.json', { type: 'application/json' })]
+  Object.defineProperty(input.element, 'files', { value: files, configurable: true })
+  await input.trigger('change')
+  await flushPromises()
+}
+
+describe('espace adulte', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
+  const onDevice = { ...EMPTY_PROGRESS, tested: true, records: { '9+2': lit } }
+  const elsewhere = {
+    duration: 10 as const,
+    tested: true,
+    subtractionTested: true,
+    records: { '9+2': lit, '9+3': lit, '11−2': lit },
+  }
+  const fileOf = (content: object) =>
+    JSON.stringify({ app: 'calculus', version: 1, exportedOn: '2026-12-20', ...content })
+
+  async function openAdult(progress = onDevice) {
+    const services = fakeServices(progress)
+    const app = await openApp(services)
+    await press(app, 'Espace adulte')
+    return { app, services }
+  }
+
+  it('exporte la progression dans un fichier JSON daté', async () => {
+    const downloads = watchDownloads()
+    const { app } = await openAdult()
+
+    await press(app, 'Exporter la progression')
+
+    expect(downloads).toHaveLength(1)
+    expect(downloads[0]!.name).toBe('calculus-progression-2026-12-26.json')
+    expect(downloads[0]!.content.type).toBe('application/json')
+    expect(JSON.parse(await downloads[0]!.content.text())).toEqual({
+      app: 'calculus',
+      version: 1,
+      exportedOn: '2026-12-26',
+      ...onDevice,
+    })
+  })
+
+  it('compare les étoiles, remplace la progression et revient à la carte', async () => {
+    const { app, services } = await openAdult()
+
+    await chooseFile(app, fileOf(elsewhere))
+
+    expect(app.text()).toContain('Sur cet appareil : 1 sur la Lune, 0 sur Terre')
+    expect(app.text()).toContain('Dans le fichier du 20/12/2026 : 2 sur la Lune, 1 sur Terre')
+    expect(services.repository.load()).toEqual(onDevice)
+
+    await press(app, 'Remplacer')
+
+    expect(services.repository.load()).toEqual(elsewhere)
+    expect(app.text()).toContain('Progression importée')
+    expect(app.text()).toContain('2 étoiles allumées sur 36')
+
+    await press(app, 'Retour sur Terre')
+    expect(app.text()).not.toContain('Progression importée')
+  })
+
+  it.each([
+    'pas du JSON',
+    '{"version":1,"duration":5,"records":{}}',
+    '{"app":"calculus","version":99,"duration":5,"records":{}}',
+    '{"app":"calculus","version":1,"duration":5,"records":{"9+2":{}}}',
+  ])('refuse un fichier non reconnu sans rien changer : %s', async (content) => {
+    const { app, services } = await openAdult()
+
+    await chooseFile(app, content)
+
+    expect(app.find('[role="alert"]').text()).toContain('n’est pas une progression Calculus')
+    expect(app.findAll('button').map((b) => b.text())).not.toContain('Remplacer')
+    expect(services.repository.load()).toEqual(onDevice)
+  })
+
+  it('réinitialise après confirmation, et propose d’exporter avant', async () => {
+    const downloads = watchDownloads()
+    const { app, services } = await openAdult()
+
+    await press(app, 'Réinitialiser')
+    expect(app.text()).toContain('Sur cet appareil : 1 sur la Lune, 0 sur Terre')
+    await press(app, 'Exporter d’abord')
+    expect(downloads).toHaveLength(1)
+    expect(services.repository.load()).toEqual(onDevice)
+
+    await press(app, 'Effacer')
+
+    expect(services.repository.load()).toEqual(EMPTY_PROGRESS)
+    expect(app.text()).toContain('Progression effacée')
+    expect(app.text()).toContain('0 étoile allumée sur 36')
+  })
+
+  it('annuler ne change rien', async () => {
+    const { app, services } = await openAdult()
+
+    await press(app, 'Réinitialiser')
+    await press(app, 'Annuler')
+    await chooseFile(app, fileOf(elsewhere))
+    await press(app, 'Annuler')
+
+    expect(services.repository.load()).toEqual(onDevice)
+    expect(app.text()).toContain('Réinitialiser')
   })
 })

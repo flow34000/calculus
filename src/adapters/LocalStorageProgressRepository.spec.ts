@@ -47,6 +47,7 @@ describe('sauvegarde locale', () => {
       setItem: () => {
         throw new Error('quota')
       },
+      removeItem: () => {},
     }
     const repository = new LocalStorageProgressRepository(full)
     repository.save(saved)
@@ -71,5 +72,36 @@ describe('sauvegarde locale d’avant la soustraction', () => {
     localStorage.setItem('calculus.progress', raw)
 
     expect(new LocalStorageProgressRepository(localStorage).hasUnreadableData()).toBe(true)
+  })
+})
+
+describe('remplacement et réinitialisation', () => {
+  beforeEach(() => localStorage.clear())
+
+  const unreadableRepository = () => {
+    localStorage.setItem('calculus.progress', 'pas du JSON')
+    const repository = new LocalStorageProgressRepository(localStorage)
+    repository.load()
+    return repository
+  }
+
+  it('remplace la progression et ne signale plus de sauvegarde illisible', () => {
+    const repository = unreadableRepository()
+
+    repository.replace(saved)
+
+    expect(repository.hasUnreadableData()).toBe(false)
+    expect(new LocalStorageProgressRepository(localStorage).load()).toEqual(saved)
+  })
+
+  it('efface tout, y compris la sauvegarde mise de côté', () => {
+    const repository = unreadableRepository()
+    repository.save(saved)
+
+    repository.reset()
+
+    expect(repository.load()).toEqual(EMPTY_PROGRESS)
+    expect(repository.hasUnreadableData()).toBe(false)
+    expect(localStorage.length).toBe(0)
   })
 })
