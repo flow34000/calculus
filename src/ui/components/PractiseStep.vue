@@ -1,0 +1,80 @@
+<template>
+  <h1 class="title">Combien ça fait ?</h1>
+  <p class="equation question">
+    <span>{{ step.calculation.left }} + {{ step.calculation.right }} =</span>
+    <output class="box" aria-label="Ta réponse">{{ typed || '?' }}</output>
+  </p>
+  <div class="feedback" aria-live="polite">
+    <template v-if="step.status === 'correct'">
+      <span>Oui, c’est {{ step.calculation.left + step.calculation.right }}.</span>
+      <button type="button" class="primary action" @click="$emit('next')">Suivant</button>
+    </template>
+    <template v-else-if="step.status === 'incorrect'">
+      <span>Pas tout à fait. Regardons !</span>
+      <button type="button" class="primary action" @click="$emit('help')">Montre-moi</button>
+    </template>
+  </div>
+  <template v-if="step.status === 'answering'">
+    <Keypad @digit="type" @erase="erase" @submit="submit" />
+    <button type="button" class="link" @click="$emit('help')">Je veux voir la fusée</button>
+  </template>
+</template>
+
+<script setup lang="ts">
+import type { Step } from '../../application/Mission'
+import { useTypedNumber } from '../composables/useTypedNumber'
+import Keypad from './Keypad.vue'
+
+defineProps<{ step: Extract<Step, { kind: 'practise' }> }>()
+const emit = defineEmits<{ answer: [value: number]; help: []; next: [] }>()
+
+const { typed, type, erase, submit: submitTyped } = useTypedNumber()
+const submit = () => submitTyped((value) => emit('answer', value))
+</script>
+
+<style scoped>
+.title {
+  font-size: 1.3rem;
+  text-align: center;
+}
+
+.question {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 6.25rem;
+  height: min(5.25rem, 11dvh);
+  border: 4px solid var(--cobalt);
+  border-radius: 1.125rem;
+  background: var(--white);
+}
+
+.feedback {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 3.5rem;
+  font-size: 1.2rem;
+  text-align: center;
+}
+
+.action {
+  margin-top: 0;
+}
+
+.link {
+  min-height: 3rem;
+  border: 0;
+  background: transparent;
+  color: var(--cobalt);
+  text-decoration: underline;
+}
+</style>

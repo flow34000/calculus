@@ -1,18 +1,135 @@
 :root {
-  --color-background: #fdfbf7;
-  --color-text: #1d2433;
-  --color-primary: #2456a6;
+  --night: #16235a;
+  --mist: #eef2ff;
+  --white: #ffffff;
+  --cobalt: #2743c4;
+  --comet: #ffcb3d;
+  --flame: #c2410c;
+  --soft: #c9d3ff;
+  --edge: #5a68a8;
+  --trail: #6f7fc9;
+  --dim: #9aa8e8;
   color-scheme: light;
-  font-family: system-ui, sans-serif;
-  font-size: 1.125rem;
+  font-family: Andika, system-ui, sans-serif;
+  font-size: 1.0625rem;
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  background: var(--color-background);
-  color: var(--color-text);
+  background: var(--night);
+  color: var(--night);
 }
 
-h1 {
-  color: var(--color-primary);
+button,
+a {
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--night);
+  outline-offset: 3px;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 28rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(1rem, env(safe-area-inset-top)) 0.75rem max(1.25rem, env(safe-area-inset-bottom));
+}
+
+.screen--day {
+  background: var(--mist);
+  color: var(--night);
+}
+
+.screen--night {
+  background: var(--night);
+  color: var(--white);
+}
+
+.screen--night :focus-visible {
+  outline-color: var(--white);
+}
+
+.primary {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 4rem;
+  margin-top: auto;
+  padding: 0 1.75rem;
+  border: 0;
+  border-radius: 2rem;
+  background: var(--cobalt);
+  color: var(--white);
+  font-size: 1.4rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.screen--night .primary {
+  background: var(--comet);
+  color: var(--night);
+}
+
+.equation {
+  font-size: 3.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.875rem;
+  border-radius: 1.125rem;
+  background: var(--white);
+  text-align: center;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Petits écrans : on resserre pour garder le pavé visible sans défiler. */
+@media (max-height: 720px) {
+  .screen {
+    gap: 0.4rem;
+  }
+
+  .equation {
+    font-size: 2.4rem;
+  }
+
+  .primary {
+    min-height: 3.25rem;
+  }
 }

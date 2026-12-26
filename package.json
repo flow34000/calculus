@@ -12,6 +12,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource/andika": "^6.0.0",
     "vue": "^3.5.48",
     "vue-router": "^5.7.7"
   },

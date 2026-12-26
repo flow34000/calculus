@@ -1,6 +1,21 @@
+import '@fontsource/andika/latin-400.css'
+import '@fontsource/andika/latin-700.css'
 import { createApp } from 'vue'
+import { LocalStorageProgressRepository } from './adapters/LocalStorageProgressRepository'
+import { systemClock } from './adapters/systemClock'
 import App from './ui/App.vue'
 import { createAppRouter } from './ui/router'
+import { servicesKey } from './ui/services'
 import './ui/styles/base.css'
 
-createApp(App).use(createAppRouter()).mount('#app')
+// Demande au navigateur de ne pas effacer la progression quand la place manque.
+void navigator.storage?.persist?.()
+
+createApp(App)
+  .use(createAppRouter())
+  .provide(servicesKey, {
+    repository: new LocalStorageProgressRepository(localStorage),
+    clock: systemClock,
+    random: Math.random,
+  })
+  .mount('#app')
