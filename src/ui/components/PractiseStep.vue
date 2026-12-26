@@ -1,8 +1,8 @@
 <template>
   <h1 class="title">{{ missing ? 'Quel est le nombre caché ?' : 'Combien ça fait ?' }}</h1>
   <p class="equation question">
-    <span v-if="missing">{{ step.calculation.left }} +</span>
-    <span v-else>{{ step.calculation.left }} + {{ step.calculation.right }} =</span>
+    <span v-if="missing">{{ step.calculation.left }} {{ signOf(step.calculation) }}</span>
+    <span v-else>{{ written(step.calculation) }} =</span>
     <output class="box" aria-label="Ta réponse">{{ typed || '?' }}</output>
     <span v-if="missing">= {{ resultOf(step.calculation) }}</span>
   </p>
@@ -25,7 +25,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { expectedAnswer, type Step } from '../../application/Mission'
-import { resultOf } from '../../domain/calculation/Calculation'
+import { resultOf, signOf, written } from '../../domain/calculation/Calculation'
 import { useTypedNumber } from '../composables/useTypedNumber'
 import Keypad from './Keypad.vue'
 

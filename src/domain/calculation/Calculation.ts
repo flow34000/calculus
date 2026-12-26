@@ -26,6 +26,15 @@ export function resultOf({ left, operator, right }: Calculation): number {
   return operator === 'add' ? left + right : left - right
 }
 
+export function signOf({ operator }: Calculation): '+' | '−' {
+  return operator === 'add' ? '+' : '−'
+}
+
+/** Le calcul tel qu'on l'écrit, sans son résultat : « 13 − 5 ». */
+export function written(calculation: Calculation): string {
+  return `${calculation.left} ${signOf(calculation)} ${calculation.right}`
+}
+
 function assertNatural(value: number): void {
   if (!Number.isInteger(value) || value < 0) {
     throw new RangeError(`${value} n’est pas un entier naturel`)

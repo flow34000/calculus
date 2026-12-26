@@ -33,7 +33,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { calculationId, crossingTenAdditions } from '../../domain/calculation/crossingTen'
+import { calculationId } from '../../domain/calculation/crossingTen'
+import type { Destination } from '../../domain/destination/Destination'
 import { NEW_RECORD, starState, type StarState } from '../../domain/mastery/CalculationRecord'
 import type { Duration } from '../../domain/session/sessionPlan'
 import StarIcon from '../components/StarIcon.vue'
@@ -47,11 +48,14 @@ const LEGEND: readonly { state: StarState; label: string }[] = [
   { state: 'known', label: 'je le sais' },
 ]
 
+const props = defineProps<{ destination: Destination }>()
 const { repository } = useServices()
 const { records, duration: savedDuration } = repository.load()
 const unreadable = repository.hasUnreadableData()
 
-const stars = crossingTenAdditions().map((c) => starState(records[calculationId(c)] ?? NEW_RECORD))
+const stars = props.destination.calculations.map((c) =>
+  starState(records[calculationId(c)] ?? NEW_RECORD),
+)
 const summary = computed(() => {
   const lit = stars.filter((state) => state === 'known').length
   return `${lit} ${lit > 1 ? 'étoiles allumées' : 'étoile allumée'} sur ${stars.length}`

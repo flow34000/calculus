@@ -1,6 +1,7 @@
 import { resultOf, type Calculation } from '../domain/calculation/Calculation'
-import { calculationId, crossingTenAdditions, pairKey } from '../domain/calculation/crossingTen'
+import { calculationId, pairKey } from '../domain/calculation/crossingTen'
 import { makeTen } from '../domain/calculation/makeTen'
+import type { Destination } from '../domain/destination/Destination'
 import { splitChoices } from '../domain/exercise/splitChoices'
 import { tenHunt, type TenHunt } from '../domain/exercise/tenHunt'
 import {
@@ -70,7 +71,7 @@ export const expectedAnswer = (calculation: Calculation, format: Format): number
 
 /** Déroulé d'une séance : test de départ la première fois, puis voir, comprendre, s'exercer. */
 export class Mission {
-  private readonly all = crossingTenAdditions()
+  private readonly all: readonly Calculation[]
   private readonly services: Services
   private readonly litAtStart: ReadonlySet<string>
   private readonly practised = new Map<string, Calculation>()
@@ -82,8 +83,9 @@ export class Mission {
   private questions = 0
   private current: Step
 
-  constructor(services: Services) {
+  constructor(services: Services, destination: Destination) {
     this.services = services
+    this.all = destination.calculations
     this.startedAt = services.clock.now()
     this.askedAt = this.startedAt
     this.litAtStart = new Set(this.all.map(calculationId).filter((id) => this.recordOf(id).lit))
