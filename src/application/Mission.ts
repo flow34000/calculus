@@ -64,6 +64,8 @@ const PLACEMENT_SIZE = 10
 /** Où la progression note que le test de départ de chaque opération a été passé. */
 const PLACEMENT_DONE = { add: 'tested', subtract: 'subtractionTested' } as const
 const RECENT_SIZE = 4
+/** La part des questions de « s'exercer » données aux calculs d'une autre destination. */
+const REVISIT_RATE = 0.25
 
 export const expectedAnswer = (calculation: Calculation, format: Format): number =>
   format === 'missing' ? calculation.right : resultOf(calculation)
@@ -72,6 +74,7 @@ export const expectedAnswer = (calculation: Calculation, format: Format): number
 export class Mission {
   private readonly destination: Destination
   private readonly all: readonly Calculation[]
+  private readonly revisited: readonly Calculation[]
   private readonly services: Services
   private readonly litAtStart: ReadonlySet<string>
   private readonly practised = new Map<string, Calculation>()
@@ -87,9 +90,12 @@ export class Mission {
     this.services = services
     this.destination = destination
     this.all = destination.calculations
+    this.revisited = destination.revisited
     this.startedAt = services.clock.now()
     this.askedAt = this.startedAt
-    this.litAtStart = new Set(this.all.map(calculationId).filter((id) => this.recordOf(id).lit))
+    // Toutes les étoiles, y compris celles des calculs d'une autre destination.
+    const known = Object.keys(services.repository.load().records)
+    this.litAtStart = new Set(known.filter((id) => this.recordOf(id).lit))
     const toPlace = !services.repository.load()[PLACEMENT_DONE[destination.operator]]
     this.current = toPlace ? this.placementStep(1) : this.nextStep()
   }
@@ -199,17 +205,26 @@ export class Mission {
   }
 
   private practiseStep(): Step {
-    const calculation = this.pick()
+    const calculation = this.pickRevisited() ?? this.pick()
     // Le calcul à trou ne se pose que pour une addition, une fois sur deux.
     const missing = calculation.operator === 'add' && this.additionsAsked++ % 2 === 1
     const format = missing ? 'missing' : 'result'
     return { kind: 'practise', calculation, format, status: 'answering', helped: false }
   }
 
-  private pick(): Calculation {
+  /** Environ une fois sur quatre, un calcul d'une autre destination déjà réussi. */
+  private pickRevisited(): Calculation | undefined {
+    const candidates = this.revisited.filter(
+      (c) => this.recordOf(calculationId(c)).touched && !this.recentPairs.includes(pairKey(c)),
+    )
+    if (candidates.length === 0 || this.services.random() >= REVISIT_RATE) return undefined
+    return this.pick(candidates)
+  }
+
+  private pick(all = this.all): Calculation {
     const { repository, clock, random } = this.services
     const calculation = pickCalculation(
-      this.all,
+      all,
       repository.load().records,
       clock.today(),
       this.recentPairs,

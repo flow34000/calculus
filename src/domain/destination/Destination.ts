@@ -9,6 +9,8 @@ export interface Destination {
   readonly calculations: readonly Calculation[]
   /** Au test de départ, une réponse juste ne compte que dans ce délai. */
   readonly fluentWithinMs: number
+  /** Les calculs d'une autre destination qu'on entretient en s'exerçant, une fois réussis. */
+  readonly revisited: readonly Calculation[]
 }
 
 export const ADDITION: Destination = {
@@ -16,6 +18,7 @@ export const ADDITION: Destination = {
   calculations: crossingTenAdditions(),
   // Au-delà, on considère qu'elle a compté : la réponse n'est pas encore automatique.
   fluentWithinMs: 8_000,
+  revisited: [],
 }
 
 export const SUBTRACTION: Destination = {
@@ -23,4 +26,5 @@ export const SUBTRACTION: Destination = {
   calculations: crossingTenSubtractions(),
   // Une soustraction demande plus de temps qu'une addition (ADR 0002).
   fluentWithinMs: 12_000,
+  revisited: crossingTenAdditions(),
 }

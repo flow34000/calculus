@@ -235,7 +235,7 @@ describe('découpe maligne de soustraction', () => {
       '13−6': started,
       '12−6': started,
     }
-    const services = fakeServices({ duration: 5, tested: true, records })
+    const services = fakeServices({ duration: 5, tested: true, subtractionTested: true, records })
     const app = await openApp(services, '/terre/mission')
     services.clock.set(1)
     await findPair(app)
@@ -260,5 +260,36 @@ describe('découpe maligne de soustraction', () => {
 
     await press(app, 'Continuer')
     expect(app.text()).not.toContain('Oui ! Tu es à 10.')
+  })
+})
+
+describe('« Retour sur Terre » avec une addition mêlée', () => {
+  it('la mission la pose, le bilan l’écrit avec son signe et la carte de la Lune l’allume', async () => {
+    const almost = { streak: 2, successDays: ['a'], touched: true, lit: false }
+    // Sous un quart : l’addition réussie est tirée.
+    const services = {
+      ...fakeServices({
+        duration: 5,
+        tested: true,
+        subtractionTested: true,
+        records: { '9+2': almost },
+      }),
+      random: () => 0.2,
+    }
+    const app = await openApp(services, '/terre/mission')
+    await findPair(app)
+    services.clock.set(3)
+    await press(app, 'Continuer')
+    expect(shownTerms(app)).toEqual([9, 2])
+    await answer(app, 11)
+    services.clock.set(5)
+    await press(app, 'Suivant')
+
+    expect(app.text()).toContain('Tu as allumé une étoile')
+    expect(app.text()).toContain('9 + 2 = 11')
+
+    await press(app, 'Voir ma carte')
+    await press(app, 'Cap sur la Lune')
+    expect(app.findAll('[data-star="known"]')).toHaveLength(1)
   })
 })
