@@ -6,7 +6,7 @@
           <path d="M15 5l-7 7 7 7" />
         </svg>
       </RouterLink>
-      <div class="progress">
+      <div v-if="phase" class="progress">
         <span>{{ phase.name }}, étape {{ phase.rank }} sur 4</span>
         <div class="bars" aria-hidden="true">
           <span v-for="bar in 4" :key="bar" class="bar" :class="{ 'bar--on': bar <= phase.rank }" />
@@ -14,11 +14,26 @@
       </div>
     </header>
 
-    <SeeStep v-if="step.kind === 'see'" :key="turn" :step="step" @answer="answer" @next="next" />
+    <PlacementStep v-if="step.kind === 'placement'" :key="turn" :step="step" @answer="answer" />
+    <TensStep
+      v-else-if="step.kind === 'tens'"
+      :key="`tens-${turn}`"
+      :step="step"
+      @pair="pair"
+      @answer="answer"
+      @next="next"
+    />
     <UnderstandStep
       v-else-if="step.kind === 'understand'"
       :key="`understand-${turn}`"
       :calculation="step.calculation"
+      @next="next"
+    />
+    <SplitStep
+      v-else-if="step.kind === 'split'"
+      :key="`split-${turn}`"
+      :step="step"
+      @split="split"
       @next="next"
     />
     <PractiseStep
@@ -29,7 +44,12 @@
       @help="help"
       @next="next"
     />
-    <HelpStep v-else-if="step.kind === 'help'" :calculation="step.calculation" @retry="retry" />
+    <HelpStep
+      v-else-if="step.kind === 'help'"
+      :calculation="step.calculation"
+      :format="step.format"
+      @retry="retry"
+    />
     <MissionDone v-else :lit="step.lit" :warm="step.warm" />
   </main>
 </template>
@@ -40,35 +60,36 @@ import { RouterLink } from 'vue-router'
 import { Mission, type Step } from '../../application/Mission'
 import HelpStep from '../components/HelpStep.vue'
 import MissionDone from '../components/MissionDone.vue'
+import PlacementStep from '../components/PlacementStep.vue'
 import PractiseStep from '../components/PractiseStep.vue'
-import SeeStep from '../components/SeeStep.vue'
+import SplitStep from '../components/SplitStep.vue'
+import TensStep from '../components/TensStep.vue'
 import UnderstandStep from '../components/UnderstandStep.vue'
 import { useServices } from '../services'
 
 const mission = new Mission(useServices())
 const step = shallowRef<Step>(mission.step)
 /** Change à chaque nouvelle question, pour repartir d'un composant vierge. */
-const turn = ref(0)
+const turn = ref(mission.turn)
 
 function apply(action: () => void) {
   action()
   step.value = mission.step
+  turn.value = mission.turn
 }
 
 const answer = (value: number) => apply(() => mission.answer(value))
+const pair = (first: number, second: number) => apply(() => mission.choosePair(first, second))
+const split = (first: number) => apply(() => mission.chooseSplit(first))
 const help = () => apply(() => mission.showHelp())
-const retry = () => {
-  turn.value++
-  apply(() => mission.retry())
-}
-const next = () => {
-  turn.value++
-  apply(() => mission.next())
-}
+const retry = () => apply(() => mission.retry())
+const next = () => apply(() => mission.next())
 
 const PHASES = {
-  see: { name: 'Voir', rank: 1 },
+  placement: undefined,
+  tens: { name: 'Voir', rank: 1 },
   understand: { name: 'Comprendre', rank: 2 },
+  split: { name: 'Comprendre', rank: 2 },
   practise: { name: 'S’exercer', rank: 3 },
   help: { name: 'S’exercer', rank: 3 },
   done: { name: 'Faire le point', rank: 4 },

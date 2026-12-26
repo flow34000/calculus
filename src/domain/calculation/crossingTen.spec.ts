@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { calculationId, crossingTenAdditions } from './crossingTen'
-import { resultOf } from './Calculation'
+import { calculationId, crossingTenAdditions, pairKey } from './crossingTen'
+import { addition, resultOf } from './Calculation'
 
 describe('additions qui passent la dizaine', () => {
   const all = crossingTenAdditions()
@@ -10,7 +10,14 @@ describe('additions qui passent la dizaine', () => {
     expect(all.every((c) => c.left <= 9 && c.right <= 9 && resultOf(c) >= 11)).toBe(true)
   })
 
-  it('commencent par la famille du 9, chaque paire commutative côte à côte', () => {
-    expect(all.slice(0, 5).map(calculationId)).toEqual(['9+2', '2+9', '9+3', '3+9', '9+4'])
+  it('commencent mélangées : plusieurs familles, plusieurs résultats, aucun miroir', () => {
+    const first = all.slice(0, 8)
+    expect(new Set(first.map((c) => c.left)).size).toBeGreaterThanOrEqual(4)
+    expect(new Set(first.map(resultOf)).size).toBeGreaterThanOrEqual(4)
+    expect(new Set(first.map(pairKey)).size).toBe(8)
+  })
+
+  it('reconnaît un calcul et son miroir', () => {
+    expect(pairKey(addition(2, 9))).toBe(pairKey(addition(9, 2)))
   })
 })

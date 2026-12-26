@@ -1,12 +1,14 @@
 <template>
-  <h1 class="title">Combien ça fait ?</h1>
+  <h1 class="title">{{ missing ? 'Quel est le nombre caché ?' : 'Combien ça fait ?' }}</h1>
   <p class="equation question">
-    <span>{{ step.calculation.left }} + {{ step.calculation.right }} =</span>
+    <span v-if="missing">{{ step.calculation.left }} +</span>
+    <span v-else>{{ step.calculation.left }} + {{ step.calculation.right }} =</span>
     <output class="box" aria-label="Ta réponse">{{ typed || '?' }}</output>
+    <span v-if="missing">= {{ resultOf(step.calculation) }}</span>
   </p>
   <div class="feedback" aria-live="polite">
     <template v-if="step.status === 'correct'">
-      <span>Oui, c’est {{ step.calculation.left + step.calculation.right }}.</span>
+      <span>Oui, c’est {{ expectedAnswer(step.calculation, step.format) }}.</span>
       <button type="button" class="primary action" @click="$emit('next')">Suivant</button>
     </template>
     <template v-else-if="step.status === 'incorrect'">
@@ -21,12 +23,16 @@
 </template>
 
 <script setup lang="ts">
-import type { Step } from '../../application/Mission'
+import { computed } from 'vue'
+import { expectedAnswer, type Step } from '../../application/Mission'
+import { resultOf } from '../../domain/calculation/Calculation'
 import { useTypedNumber } from '../composables/useTypedNumber'
 import Keypad from './Keypad.vue'
 
-defineProps<{ step: Extract<Step, { kind: 'practise' }> }>()
+const props = defineProps<{ step: Extract<Step, { kind: 'practise' }> }>()
 const emit = defineEmits<{ answer: [value: number]; help: []; next: [] }>()
+
+const missing = computed(() => props.step.format === 'missing')
 
 const { typed, type, erase, submit: submitTyped } = useTypedNumber()
 const submit = () => submitTyped((value) => emit('answer', value))
@@ -40,16 +46,17 @@ const submit = () => submitTyped((value) => emit('answer', value))
 
 .question {
   display: flex;
-  gap: 0.75rem;
+  gap: 0.5rem;
   align-items: center;
   justify-content: center;
+  white-space: nowrap;
 }
 
 .box {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 6.25rem;
+  min-width: 5rem;
   height: min(5.25rem, 11dvh);
   border: 4px solid var(--cobalt);
   border-radius: 1.125rem;

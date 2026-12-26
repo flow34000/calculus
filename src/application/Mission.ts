@@ -1,5 +1,8 @@
 import { resultOf, type Calculation } from '../domain/calculation/Calculation'
-import { calculationId, crossingTenAdditions } from '../domain/calculation/crossingTen'
+import { calculationId, crossingTenAdditions, pairKey } from '../domain/calculation/crossingTen'
+import { makeTen } from '../domain/calculation/makeTen'
+import { splitChoices } from '../domain/exercise/splitChoices'
+import { tenHunt, type TenHunt } from '../domain/exercise/tenHunt'
 import {
   NEW_RECORD,
   recordOutcome,
@@ -17,90 +20,184 @@ export interface Services {
 }
 
 export type AnswerStatus = 'answering' | 'correct' | 'incorrect'
+/** `result` : 8 + 5 = ?   `missing` : 8 + ? = 13 */
+export type Format = 'result' | 'missing'
 
 export type Step =
-  | { readonly kind: 'see'; readonly filled: number; readonly status: AnswerStatus }
+  | {
+      readonly kind: 'placement'
+      readonly calculation: Calculation
+      readonly rank: number
+      readonly total: number
+    }
+  | {
+      readonly kind: 'tens'
+      readonly numbers: TenHunt
+      /** Les places des deux nombres qui font 10, une fois trouvés. */
+      readonly pair: readonly [number, number] | undefined
+      readonly status: AnswerStatus
+    }
   | { readonly kind: 'understand'; readonly calculation: Calculation }
+  | {
+      readonly kind: 'split'
+      readonly calculation: Calculation
+      readonly choices: readonly number[]
+      readonly chosen: number | undefined
+      readonly status: AnswerStatus
+    }
   | {
       readonly kind: 'practise'
       readonly calculation: Calculation
+      readonly format: Format
       readonly status: AnswerStatus
       /** Vrai après une aide : la réponse ne compte plus. */
       readonly helped: boolean
     }
-  | { readonly kind: 'help'; readonly calculation: Calculation }
+  | { readonly kind: 'help'; readonly calculation: Calculation; readonly format: Format }
   | {
       readonly kind: 'done'
       readonly lit: readonly Calculation[]
       readonly warm: readonly Calculation[]
     }
 
-/** Déroulé d'une séance : voir, comprendre, s'exercer, faire le point. */
+const PLACEMENT_SIZE = 10
+/** Au-delà, on considère qu'elle a compté : la réponse n'est pas encore automatique. */
+const FLUENT_WITHIN_MS = 8_000
+const RECENT_SIZE = 4
+
+export const expectedAnswer = (calculation: Calculation, format: Format): number =>
+  format === 'missing' ? calculation.right : resultOf(calculation)
+
+/** Déroulé d'une séance : test de départ la première fois, puis voir, comprendre, s'exercer. */
 export class Mission {
   private readonly all = crossingTenAdditions()
   private readonly services: Services
-  private readonly startedAt: number
   private readonly litAtStart: ReadonlySet<string>
   private readonly practised = new Map<string, Calculation>()
-  private previousId: string | undefined
-  private previousFilled: number | undefined
+  private startedAt: number
+  private askedAt: number
+  private recentPairs: string[] = []
+  private practiceCount = 0
+  private rocketWasLast = false
+  private questions = 0
   private current: Step
 
   constructor(services: Services) {
     this.services = services
     this.startedAt = services.clock.now()
+    this.askedAt = this.startedAt
     this.litAtStart = new Set(this.all.map(calculationId).filter((id) => this.recordOf(id).lit))
-    this.current = this.nextStep()
+    this.current = services.repository.load().tested ? this.nextStep() : this.placementStep(1)
   }
 
   get step(): Step {
     return this.current
   }
 
+  /** Change à chaque nouvelle question. */
+  get turn(): number {
+    return this.questions
+  }
+
   answer(value: number): void {
     const step = this.current
-    if (step.kind === 'see' && step.status !== 'correct') {
-      const status = value === 10 - step.filled ? 'correct' : 'incorrect'
-      this.current = { ...step, status }
+    if (step.kind === 'placement') this.answerPlacement(step, value)
+    if (step.kind === 'tens' && step.pair && step.status !== 'correct') {
+      const total = step.numbers.reduce((sum, n) => sum + n, 0)
+      this.current = { ...step, status: value === total ? 'correct' : 'incorrect' }
     }
     if (step.kind === 'practise' && step.status === 'answering') {
-      const status = value === resultOf(step.calculation) ? 'correct' : 'incorrect'
+      const right = value === expectedAnswer(step.calculation, step.format)
+      const status = right ? 'correct' : 'incorrect'
       this.record(step.calculation, step.helped ? 'helped' : status)
       this.current = { ...step, status }
     }
   }
 
+  choosePair(first: number, second: number): void {
+    const step = this.current
+    if (step.kind !== 'tens' || step.pair) return
+    const found = first !== second && step.numbers[first]! + step.numbers[second]! === 10
+    this.current = found
+      ? { ...step, pair: [first, second], status: 'answering' }
+      : { ...step, status: 'incorrect' }
+  }
+
+  chooseSplit(first: number): void {
+    const step = this.current
+    if (step.kind !== 'split' || step.status === 'correct') return
+    const status = first === makeTen(step.calculation).toTen ? 'correct' : 'incorrect'
+    this.current = { ...step, chosen: first, status }
+  }
+
   showHelp(): void {
     if (this.current.kind !== 'practise') return
-    this.current = { kind: 'help', calculation: this.current.calculation }
+    const { calculation, format } = this.current
+    this.current = { kind: 'help', calculation, format }
   }
 
   retry(): void {
     if (this.current.kind !== 'help') return
-    const { calculation } = this.current
-    this.current = { kind: 'practise', calculation, status: 'answering', helped: true }
+    const { calculation, format } = this.current
+    this.questions++
+    this.current = { kind: 'practise', calculation, format, status: 'answering', helped: true }
   }
 
   next(): void {
-    if (this.current.kind !== 'done') this.current = this.nextStep()
+    if (this.current.kind !== 'done' && this.current.kind !== 'placement') {
+      this.current = this.nextStep()
+    }
+  }
+
+  private answerPlacement(step: Extract<Step, { kind: 'placement' }>, value: number): void {
+    const fluent = this.services.clock.now() - this.askedAt <= FLUENT_WITHIN_MS
+    if (fluent && value === resultOf(step.calculation)) this.record(step.calculation, 'correct')
+    if (step.rank < step.total) {
+      this.current = this.placementStep(step.rank + 1)
+      return
+    }
+    const { repository, clock } = this.services
+    repository.save({ ...repository.load(), tested: true })
+    this.startedAt = clock.now()
+    this.current = this.nextStep()
+  }
+
+  private placementStep(rank: number): Step {
+    this.questions++
+    this.askedAt = this.services.clock.now()
+    const calculation = this.all[rank - 1]!
+    return { kind: 'placement', calculation, rank, total: PLACEMENT_SIZE }
   }
 
   private nextStep(): Step {
-    const { clock, repository } = this.services
+    const { clock, repository, random } = this.services
     const phase = phaseAt(repository.load().duration, clock.now() - this.startedAt)
-    if (phase === 'see') return { kind: 'see', filled: this.pickFilled(), status: 'answering' }
-    if (phase === 'understand') return { kind: 'understand', calculation: this.pick() }
-    if (phase === 'practise') {
-      return { kind: 'practise', calculation: this.pick(), status: 'answering', helped: false }
+    this.questions++
+    if (phase === 'see') {
+      return { kind: 'tens', numbers: tenHunt(random), pair: undefined, status: 'answering' }
     }
+    if (phase === 'understand') return this.understandStep()
+    if (phase === 'practise') return this.practiseStep()
     return this.summary()
   }
 
-  /** De 4 à 9 jetons, jamais deux fois le même nombre de suite. */
-  private pickFilled(): number {
-    const choices = [4, 5, 6, 7, 8, 9].filter((n) => n !== this.previousFilled)
-    this.previousFilled = choices[Math.floor(this.services.random() * choices.length)]!
-    return this.previousFilled
+  /** La fusée pour découvrir un calcul, sinon la découpe maligne. */
+  private understandStep(): Step {
+    const calculation = this.pick()
+    const choices = splitChoices(calculation, this.services.random)
+    const discovering = !this.recordOf(calculationId(calculation)).touched && !this.rocketWasLast
+    if (!choices || discovering) {
+      this.rocketWasLast = true
+      return { kind: 'understand', calculation }
+    }
+    this.rocketWasLast = false
+    return { kind: 'split', calculation, choices, chosen: undefined, status: 'answering' }
+  }
+
+  private practiseStep(): Step {
+    const format = this.practiceCount++ % 2 === 0 ? 'result' : 'missing'
+    const calculation = this.pick()
+    return { kind: 'practise', calculation, format, status: 'answering', helped: false }
   }
 
   private pick(): Calculation {
@@ -109,10 +206,10 @@ export class Mission {
       this.all,
       repository.load().records,
       clock.today(),
-      this.previousId,
+      this.recentPairs,
       random,
     )
-    this.previousId = calculationId(calculation)
+    this.recentPairs = [...this.recentPairs, pairKey(calculation)].slice(-RECENT_SIZE)
     return calculation
   }
 

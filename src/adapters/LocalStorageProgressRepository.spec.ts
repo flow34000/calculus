@@ -4,6 +4,7 @@ import { LocalStorageProgressRepository } from './LocalStorageProgressRepository
 
 const saved: Progress = {
   duration: 10,
+  tested: true,
   records: { '9+2': { streak: 1, successDays: ['2026-12-26'], touched: true, lit: false } },
 }
 
@@ -17,6 +18,12 @@ describe('sauvegarde locale', () => {
   it('relit ce qu’elle a écrit', () => {
     new LocalStorageProgressRepository(localStorage).save(saved)
     expect(new LocalStorageProgressRepository(localStorage).load()).toEqual(saved)
+  })
+
+  it('relit une sauvegarde d’avant le test de départ', () => {
+    localStorage.setItem('calculus.progress', '{"version":1,"duration":5,"records":{}}')
+
+    expect(new LocalStorageProgressRepository(localStorage).load().tested).toBe(false)
   })
 
   it.each([

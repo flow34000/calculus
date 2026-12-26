@@ -3,10 +3,12 @@ import type { Duration } from '../domain/session/sessionPlan'
 
 export interface Progress {
   readonly duration: Duration
+  /** Le test de départ a été passé. */
+  readonly tested: boolean
   readonly records: Records
 }
 
-export const EMPTY_PROGRESS: Progress = { duration: 5, records: {} }
+export const EMPTY_PROGRESS: Progress = { duration: 5, tested: false, records: {} }
 
 export interface ProgressRepository {
   load(): Progress

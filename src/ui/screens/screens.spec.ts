@@ -22,7 +22,13 @@ async function press(app: VueWrapper, name: string) {
 }
 
 async function answer(app: VueWrapper, value: number) {
-  for (const digit of String(value)) await press(app, digit)
+  // Les touches du pavé, à ne pas confondre avec les nombres de la chasse aux dizaines.
+  for (const digit of String(value)) {
+    await app
+      .findAll('.key')
+      .find((key) => key.text() === digit)!
+      .trigger('click')
+  }
   await press(app, 'Valider')
 }
 
@@ -36,20 +42,37 @@ function shownTerms(app: VueWrapper): [number, number] {
 describe('écrans', () => {
   it('la carte montre les étoiles déjà allumées', async () => {
     const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
-    const app = await openApp(fakeServices({ duration: 5, records: { '9+2': lit } }))
+    const app = await openApp(fakeServices({ duration: 5, tested: true, records: { '9+2': lit } }))
 
     expect(app.text()).toContain('1 étoile allumée sur 36')
     expect(app.findAll('[data-star="known"]')).toHaveLength(1)
   })
 
-  it('une mission complète : voir, comprendre, se tromper, revoir, réussir, terminer', async () => {
-    const services = fakeServices()
+  it('la première fois, un test de départ de 10 questions', async () => {
+    const app = await openApp()
+    await press(app, 'Décoller')
+
+    for (let question = 1; question <= 10; question++) {
+      expect(app.text()).toContain(`Question ${question} sur 10`)
+      await press(app, 'Je ne sais pas encore')
+    }
+
+    expect(app.text()).toContain('Chasse aux dizaines')
+  })
+
+  it('une mission complète : chercher, comprendre, se tromper, revoir, réussir, terminer', async () => {
+    const services = fakeServices({ duration: 5, tested: true, records: {} })
     const app = await openApp(services)
     await press(app, 'Décoller')
 
-    const filled = app.findAll('.hold svg').length
-    await answer(app, 10 - filled)
-    expect(app.text()).toContain('font 10')
+    const numbers = app.findAll('.number').map((n) => Number(n.text()))
+    const [first, second] = [0, 1, 2]
+      .flatMap((i) => [0, 1, 2].map((j) => [i, j] as const))
+      .find(([i, j]) => i < j && numbers[i]! + numbers[j]! === 10)!
+    await app.findAll('.number')[first]!.trigger('click')
+    await app.findAll('.number')[second]!.trigger('click')
+    await answer(app, numbers[0]! + numbers[1]! + numbers[2]!)
+    expect(app.text()).toContain('Oui !')
 
     services.clock.set(1)
     await press(app, 'Continuer')
@@ -69,8 +92,9 @@ describe('écrans', () => {
     expect(app.text()).toContain(`Oui, c’est ${left + right}`)
 
     await press(app, 'Suivant')
-    const [a, b] = shownTerms(app)
-    await answer(app, a + b)
+    expect(app.text()).toContain('Quel est le nombre caché ?')
+    const [, shown, total] = /(\d)\s*\+\s*\?\s*=\s*(\d+)/.exec(app.find('.equation').text())!
+    await answer(app, Number(total) - Number(shown))
     services.clock.set(5)
     await press(app, 'Suivant')
 

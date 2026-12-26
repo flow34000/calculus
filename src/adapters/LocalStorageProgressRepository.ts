@@ -57,10 +57,12 @@ function parse(raw: string): Progress | undefined {
     return undefined
   }
   if (!isObject(data) || data['version'] !== VERSION) return undefined
-  const { duration, records } = data
+  // Absent des sauvegardes d’avant le test de départ.
+  const { duration, records, tested = false } = data
+  if (typeof tested !== 'boolean') return undefined
   if (duration !== 5 && duration !== 10) return undefined
   if (!isObject(records) || !Object.values(records).every(isRecord)) return undefined
-  return { duration, records: records as Progress['records'] }
+  return { duration, tested, records: records as Progress['records'] }
 }
 
 function isRecord(value: unknown): boolean {

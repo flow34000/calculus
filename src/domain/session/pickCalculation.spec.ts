@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { calculationId, crossingTenAdditions } from '../calculation/crossingTen'
-import { NEW_RECORD, type CalculationRecord } from '../mastery/CalculationRecord'
+import { calculationId, crossingTenAdditions, pairKey } from '../calculation/crossingTen'
+import type { CalculationRecord } from '../mastery/CalculationRecord'
 import { activeCalculations, pickCalculation } from './pickCalculation'
 
 const all = crossingTenAdditions()
+const ids = all.map(calculationId)
 const today = '2026-12-26'
-const rested: CalculationRecord = { streak: 3, successDays: [today], touched: true, lit: false }
+const warm: CalculationRecord = { streak: 1, successDays: [today], touched: true, lit: false }
+const rested: CalculationRecord = { ...warm, streak: 3 }
 const known: CalculationRecord = {
   streak: 3,
   successDays: ['2026-12-25', today],
@@ -14,38 +16,33 @@ const known: CalculationRecord = {
 }
 
 describe('choix des calculs', () => {
-  it('travaille 5 calculs à la fois, dans l’ordre de la route', () => {
-    expect(activeCalculations(all, {}, today).map(calculationId)).toEqual([
-      '9+2',
-      '2+9',
-      '9+3',
-      '3+9',
-      '9+4',
-    ])
+  it('travaille 8 calculs à la fois', () => {
+    expect(activeCalculations(all, {}, today).map(calculationId)).toEqual(ids.slice(0, 8))
+  })
+
+  it('fait passer devant ceux qui n’ont pas encore été réussis', () => {
+    const active = activeCalculations(all, { [ids[0]!]: warm }, today)
+    expect(active.map(calculationId)).toEqual(ids.slice(1, 9))
   })
 
   it('laisse de côté les calculs sus et ceux réussis 3 fois aujourd’hui', () => {
-    const active = activeCalculations(all, { '9+2': known, '2+9': rested }, today)
-    expect(active.map(calculationId)).toEqual(['9+3', '3+9', '9+4', '4+9', '9+5'])
-  })
-
-  it('les reprend le lendemain pour confirmer', () => {
-    const active = activeCalculations(all, { '9+2': rested }, '2026-12-27')
-    expect(calculationId(active[0]!)).toBe('9+2')
+    const active = activeCalculations(all, { [ids[0]!]: known, [ids[1]!]: rested }, today)
+    expect(active.map(calculationId)).toEqual(ids.slice(2, 10))
   })
 
   it('propose toujours quelque chose quand tout est su', () => {
-    const records = Object.fromEntries(all.map((c) => [calculationId(c), known]))
+    const records = Object.fromEntries(ids.map((id) => [id, known]))
     expect(activeCalculations(all, records, today)).toHaveLength(36)
   })
 
-  it('ne repose pas la même question deux fois de suite', () => {
-    const picked = pickCalculation(all, { '9+2': NEW_RECORD }, today, '9+2', () => 0)
-    expect(calculationId(picked)).toBe('2+9')
+  it('ne repose ni un calcul récent ni son miroir', () => {
+    const recent = all.slice(0, 4).map(pairKey)
+    const picked = pickCalculation(all, {}, today, recent, () => 0.9)
+    expect(recent).not.toContain(pairKey(picked))
   })
 
-  it('révise de temps en temps un calcul su', () => {
-    const picked = pickCalculation(all, { '8+3': known }, today, undefined, () => 0.1)
-    expect(calculationId(picked)).toBe('8+3')
+  it('revient de temps en temps sur un calcul déjà réussi', () => {
+    const picked = pickCalculation(all, { [ids[20]!]: warm }, today, [], () => 0)
+    expect(calculationId(picked)).toBe(ids[20])
   })
 })

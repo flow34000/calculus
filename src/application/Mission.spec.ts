@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { calculationId } from '../domain/calculation/crossingTen'
 import { Mission, type Step } from './Mission'
+import { EMPTY_PROGRESS } from './ports'
 import { fakeServices } from './testing/fakeServices'
+
+const tested = () => fakeServices({ ...EMPTY_PROGRESS, tested: true })
 
 function ofKind<K extends Step['kind']>(mission: Mission, kind: K) {
   const step = mission.step
@@ -8,18 +12,57 @@ function ofKind<K extends Step['kind']>(mission: Mission, kind: K) {
   return step as Extract<Step, { kind: K }>
 }
 
+/** Avance jusqu'à la phase « s'exercer ». */
+function practising(services = tested()) {
+  const mission = new Mission(services)
+  services.clock.set(3)
+  mission.next()
+  return { mission, services }
+}
+
+describe('test de départ', () => {
+  it('pose 10 additions différentes avant la première mission, puis commence', () => {
+    const services = fakeServices()
+    const mission = new Mission(services)
+    const asked = new Set<string>()
+    while (mission.step.kind === 'placement') {
+      const { calculation } = ofKind(mission, 'placement')
+      asked.add(calculationId(calculation))
+      mission.answer(calculation.left + calculation.right)
+    }
+
+    expect(asked.size).toBe(10)
+    expect(mission.step.kind).toBe('tens')
+    expect(services.repository.load().tested).toBe(true)
+    expect(Object.keys(services.repository.load().records)).toHaveLength(10)
+  })
+
+  it('ne retient que les réponses justes et rapides', () => {
+    const services = fakeServices()
+    const mission = new Mission(services)
+    const slow = ofKind(mission, 'placement').calculation
+    services.clock.set(1)
+    mission.answer(slow.left + slow.right)
+    mission.answer(0)
+
+    expect(services.repository.load().records).toEqual({})
+  })
+})
+
 describe('mission', () => {
-  it('commence par « voir » : combien de places vides ?', () => {
-    const mission = new Mission(fakeServices())
-    const step = ofKind(mission, 'see')
+  it('commence par la chasse aux dizaines : la paire puis le total', () => {
+    const mission = new Mission(tested())
+    const [a, b, c] = ofKind(mission, 'tens').numbers
+    const pair: [number, number] = a + b === 10 ? [0, 1] : a + c === 10 ? [0, 2] : [1, 2]
 
-    mission.answer(10 - step.filled)
+    mission.choosePair(...pair)
+    mission.answer(a + b + c)
 
-    expect(ofKind(mission, 'see').status).toBe('correct')
+    expect(ofKind(mission, 'tens').status).toBe('correct')
   })
 
   it('enchaîne voir, comprendre, s’exercer puis la fin selon le temps', () => {
-    const services = fakeServices()
+    const services = tested()
     const mission = new Mission(services)
     const kinds = [mission.step.kind]
     for (const minute of [1, 3, 4.5]) {
@@ -27,29 +70,31 @@ describe('mission', () => {
       mission.next()
       kinds.push(mission.step.kind)
     }
-    expect(kinds).toEqual(['see', 'understand', 'practise', 'done'])
+    expect(kinds).toEqual(['tens', 'understand', 'practise', 'done'])
   })
 
-  it('enregistre une réussite en exercice', () => {
-    const services = fakeServices()
-    const mission = new Mission(services)
-    services.clock.set(3)
+  it('ne pose pas deux fois de suite le même calcul et alterne les formes', () => {
+    const { mission } = practising()
+    const first = ofKind(mission, 'practise')
     mission.next()
+    const second = ofKind(mission, 'practise')
 
+    expect(calculationId(second.calculation)).not.toBe(calculationId(first.calculation))
+    expect([first.format, second.format]).toEqual(['result', 'missing'])
+  })
+
+  it('attend le nombre caché dans un calcul à trou', () => {
+    const { mission } = practising()
+    mission.next()
     const { calculation } = ofKind(mission, 'practise')
-    mission.answer(calculation.left + calculation.right)
+
+    mission.answer(calculation.right)
 
     expect(ofKind(mission, 'practise').status).toBe('correct')
-    expect(Object.values(services.repository.load().records)).toMatchObject([
-      { streak: 1, touched: true },
-    ])
   })
 
   it('après une erreur, montre l’aide puis ne compte pas le second essai', () => {
-    const services = fakeServices()
-    const mission = new Mission(services)
-    services.clock.set(3)
-    mission.next()
+    const { mission, services } = practising()
     const { calculation } = ofKind(mission, 'practise')
 
     mission.answer(0)
@@ -65,10 +110,7 @@ describe('mission', () => {
   })
 
   it('termine en listant les calculs qui chauffent', () => {
-    const services = fakeServices()
-    const mission = new Mission(services)
-    services.clock.set(3)
-    mission.next()
+    const { mission, services } = practising()
     const { calculation } = ofKind(mission, 'practise')
     mission.answer(calculation.left + calculation.right)
     services.clock.set(5)
