@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { subtraction } from '../domain/calculation/Calculation'
+import { resultOf, subtraction } from '../domain/calculation/Calculation'
 import { calculationId } from '../domain/calculation/crossingTen'
 import { ADDITION, SUBTRACTION, type Destination } from '../domain/destination/Destination'
 import { Mission, type Step } from './Mission'
 import { EMPTY_PROGRESS } from './ports'
 import { fakeServices } from './testing/fakeServices'
 
-const tested = () => fakeServices({ ...EMPTY_PROGRESS, tested: true })
+const tested = () => fakeServices({ ...EMPTY_PROGRESS, tested: true, subtractionTested: true })
 
 function ofKind<K extends Step['kind']>(mission: Mission, kind: K) {
   const step = mission.step
@@ -69,6 +69,82 @@ describe('test de départ', () => {
     mission.answer(0)
 
     expect(services.repository.load().records).toEqual({})
+  })
+})
+
+describe('test de départ de la soustraction', () => {
+  /** Répond à la question posée après `seconds` secondes. */
+  function answerAfter(mission: Mission, services: ReturnType<typeof fakeServices>) {
+    let elapsed = 0
+    return (seconds: number, value?: number) => {
+      const { calculation } = ofKind(mission, 'placement')
+      elapsed += seconds
+      services.clock.set(elapsed / 60)
+      mission.answer(value ?? resultOf(calculation))
+      return calculationId(calculation)
+    }
+  }
+
+  const retained = (services: ReturnType<typeof fakeServices>) =>
+    Object.keys(services.repository.load().records)
+
+  function skipPlacement(mission: Mission) {
+    while (mission.step.kind === 'placement') mission.answer(-1)
+  }
+
+  it('pose les 10 premières soustractions de la liste, puis commence', () => {
+    const services = fakeServices()
+    const mission = new Mission(services, SUBTRACTION)
+    const asked: string[] = []
+    while (mission.step.kind === 'placement') {
+      const { calculation } = ofKind(mission, 'placement')
+      asked.push(calculationId(calculation))
+      mission.answer(-1)
+    }
+
+    expect(asked).toEqual(SUBTRACTION.calculations.slice(0, 10).map(calculationId))
+    expect(mission.step.kind).toBe('tens')
+    expect(retained(services)).toEqual([])
+  })
+
+  it('retient les réponses justes en 12 secondes au plus', () => {
+    const services = fakeServices()
+    const mission = new Mission(services, SUBTRACTION)
+    const reply = answerAfter(mission, services)
+
+    const fluent = reply(12)
+    reply(12.1)
+    reply(1, 0)
+
+    expect(retained(services)).toEqual([fluent])
+  })
+
+  it('garde 8 secondes pour l’addition', () => {
+    const services = fakeServices()
+    const mission = new Mission(services, ADDITION)
+    const reply = answerAfter(mission, services)
+
+    const fluent = reply(8)
+    reply(8.1)
+
+    expect(retained(services)).toEqual([fluent])
+  })
+
+  it('ne le pose qu’une fois', () => {
+    const services = fakeServices()
+    skipPlacement(new Mission(services, SUBTRACTION))
+
+    expect(new Mission(services, SUBTRACTION).step.kind).toBe('tens')
+  })
+
+  it('est indépendant du test de l’addition, dans les deux sens', () => {
+    const additionFirst = fakeServices()
+    skipPlacement(new Mission(additionFirst, ADDITION))
+    expect(new Mission(additionFirst, SUBTRACTION).step.kind).toBe('placement')
+
+    const subtractionFirst = fakeServices()
+    skipPlacement(new Mission(subtractionFirst, SUBTRACTION))
+    expect(new Mission(subtractionFirst, ADDITION).step.kind).toBe('placement')
   })
 })
 
@@ -164,23 +240,11 @@ describe('mission « Retour sur Terre »', () => {
   }
 
   it('commence par la chasse aux dizaines, sans le test de départ de l’addition', () => {
-    const services = fakeServices()
+    const services = fakeServices({ ...EMPTY_PROGRESS, subtractionTested: true })
     const mission = new Mission(services, SUBTRACTION)
 
     expect(mission.step.kind).toBe('tens')
     expect(services.repository.load().tested).toBe(false)
-  })
-
-  it('fait comprendre avec la fusée, y compris un calcul déjà réussi', () => {
-    const records = Object.fromEntries(SUBTRACTION.calculations.map((c) => [calculationId(c), lit]))
-    const services = fakeServices({ ...EMPTY_PROGRESS, tested: true, records })
-    const mission = new Mission(services, SUBTRACTION)
-    services.clock.set(1)
-
-    for (let draw = 0; draw < 5; draw++) {
-      mission.next()
-      expect(ofKind(mission, 'understand').calculation.operator).toBe('subtract')
-    }
   })
 
   it('ne pose que « 13 − 5 = ? » et attend la différence', () => {
@@ -202,7 +266,7 @@ describe('mission « Retour sur Terre »', () => {
   it('espace les deux soustractions liées à la même addition', () => {
     const records = Object.fromEntries(SUBTRACTION.calculations.map((c) => [calculationId(c), lit]))
     const services = {
-      ...fakeServices({ ...EMPTY_PROGRESS, tested: true, records }),
+      ...fakeServices({ ...EMPTY_PROGRESS, subtractionTested: true, records }),
       random: seeded(7),
     }
     const { mission } = practisingSubtraction(services)
@@ -218,5 +282,172 @@ describe('mission « Retour sur Terre »', () => {
       additions.slice(Math.max(0, i - 4), i).includes(key),
     )
     expect(tooClose).toEqual([])
+  })
+})
+
+describe('découpe maligne de soustraction', () => {
+  const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
+  const allLit = () =>
+    Object.fromEntries(SUBTRACTION.calculations.map((c) => [calculationId(c), lit]))
+
+  function understanding(services = tested()) {
+    const mission = new Mission(services, SUBTRACTION)
+    services.clock.set(1)
+    mission.next()
+    return mission
+  }
+
+  it('découvre un calcul nouveau avec la fusée, puis alterne avec la découpe', () => {
+    const mission = understanding()
+    const kinds = [mission.step.kind]
+    for (let draw = 0; draw < 2; draw++) {
+      mission.next()
+      kinds.push(mission.step.kind)
+    }
+
+    expect(kinds).toEqual(['understand', 'split', 'understand'])
+  })
+
+  it('propose trois coupes dont une mène à 10, et la fusée sous 4 à retirer', () => {
+    const services = {
+      ...fakeServices({ ...EMPTY_PROGRESS, subtractionTested: true, records: allLit() }),
+      random: seeded(7),
+    }
+    const mission = understanding(services)
+
+    const seen = new Set<string>()
+    for (let draw = 0; draw < 100; draw++) {
+      const step = mission.step
+      if (step.kind !== 'understand' && step.kind !== 'split') throw new Error(step.kind)
+      const { left, right } = step.calculation
+      seen.add(step.kind)
+      expect(step.kind).toBe(right >= 4 ? 'split' : 'understand')
+      if (step.kind === 'split') {
+        expect(new Set(step.choices).size).toBe(3)
+        expect(step.choices).toContain(left - 10)
+        expect(step.choices.every((first) => first >= 1 && first < right)).toBe(true)
+      }
+      mission.next()
+    }
+    expect([...seen].toSorted()).toEqual(['split', 'understand'])
+  })
+
+  it('n’accepte que la première part qui mène à 10', () => {
+    const mission = understanding(
+      fakeServices({ ...EMPTY_PROGRESS, subtractionTested: true, records: allLit() }),
+    )
+    const { calculation, choices } = ofKind(mission, 'split')
+    const toTen = calculation.left - 10
+
+    mission.chooseSplit(choices.find((first) => first !== toTen)!)
+    expect(ofKind(mission, 'split').status).toBe('incorrect')
+    mission.chooseSplit(toTen)
+    expect(ofKind(mission, 'split').status).toBe('correct')
+  })
+})
+
+describe('additions mêlées à « Retour sur Terre »', () => {
+  const touched = { streak: 1, successDays: ['a'], touched: true, lit: false }
+  const failed = { streak: 0, successDays: [], touched: false, lit: false }
+  const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
+
+  const recordsFor = (calculations: typeof ADDITION.calculations, record: typeof lit) =>
+    Object.fromEntries(calculations.map((c) => [calculationId(c), record]))
+
+  /** Avance jusqu'à la phase « s'exercer », avec un hasard qui tire une addition par défaut. */
+  function practisingWith(records: Record<string, typeof lit>, random = () => 0) {
+    const services = { ...tested(), random }
+    services.repository.save({ ...services.repository.load(), records })
+    const mission = new Mission(services, SUBTRACTION)
+    services.clock.set(3)
+    mission.next()
+    return { mission, services }
+  }
+
+  function asked(mission: Mission, count: number) {
+    return Array.from({ length: count }, () => {
+      const { calculation } = ofKind(mission, 'practise')
+      mission.next()
+      return calculation
+    })
+  }
+
+  it('pose environ un calcul sur quatre parmi les additions réussies au moins une fois', () => {
+    const succeeded = ADDITION.calculations.slice(0, 12)
+    const records = {
+      ...recordsFor(ADDITION.calculations.slice(12), failed),
+      ...recordsFor(succeeded, touched),
+    }
+    const { mission } = practisingWith(records, seeded(7))
+
+    const additions = asked(mission, 1000).filter((c) => c.operator === 'add')
+
+    expect(additions.length).toBeGreaterThan(200)
+    expect(additions.length).toBeLessThan(300)
+    const allowed = new Set(succeeded.map(calculationId))
+    expect(additions.filter((c) => !allowed.has(calculationId(c)))).toEqual([])
+  })
+
+  it('ne pose que des soustractions sans aucune addition réussie', () => {
+    const { mission } = practisingWith(recordsFor(ADDITION.calculations, failed))
+
+    expect(asked(mission, 20).filter((c) => c.operator === 'add')).toEqual([])
+  })
+
+  it('ne repose pas la seule addition réussie coup sur coup', () => {
+    const { mission } = practisingWith({ '9+2': touched })
+
+    const operators = asked(mission, 6).map((c) => c.operator)
+
+    expect(operators).toEqual(['add', 'subtract', 'subtract', 'subtract', 'subtract', 'add'])
+  })
+
+  it('garde les deux formats de l’addition et son aide', () => {
+    const { mission } = practisingWith(recordsFor(ADDITION.calculations, touched))
+    const first = ofKind(mission, 'practise')
+    mission.next()
+    const second = ofKind(mission, 'practise')
+
+    expect([first.calculation.operator, second.calculation.operator]).toEqual(['add', 'add'])
+    expect([first.format, second.format]).toEqual(['result', 'missing'])
+
+    mission.answer(0)
+    mission.showHelp()
+    expect(ofKind(mission, 'help')).toMatchObject({
+      calculation: second.calculation,
+      format: 'missing',
+    })
+    mission.retry()
+    mission.answer(second.calculation.right)
+    expect(ofKind(mission, 'practise').status).toBe('correct')
+  })
+
+  it('met à jour le suivi de l’addition', () => {
+    const { mission, services } = practisingWith({ '9+2': touched })
+
+    mission.answer(11)
+
+    expect(services.repository.load().records['9+2']).toMatchObject({ streak: 2 })
+  })
+
+  it('annonce l’étoile d’une addition allumée pendant la mission', () => {
+    const almost = { streak: 2, successDays: ['a'], touched: true, lit: false }
+    const { mission, services } = practisingWith({ '9+2': almost })
+    const { calculation } = ofKind(mission, 'practise')
+    mission.answer(11)
+    services.clock.set(5)
+    mission.next()
+
+    expect(ofKind(mission, 'done').lit).toEqual([calculation])
+  })
+
+  it('n’annonce pas comme nouvelle une addition allumée avant la mission', () => {
+    const { mission, services } = practisingWith({ '9+2': lit })
+    expect(ofKind(mission, 'practise').calculation.operator).toBe('add')
+    mission.answer(11)
+    services.clock.set(5)
+    mission.next()
+
+    expect(ofKind(mission, 'done')).toMatchObject({ lit: [], warm: [] })
   })
 })

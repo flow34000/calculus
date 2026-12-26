@@ -5,6 +5,7 @@ import { LocalStorageProgressRepository } from './LocalStorageProgressRepository
 const saved: Progress = {
   duration: 10,
   tested: true,
+  subtractionTested: true,
   records: { '9+2': { streak: 1, successDays: ['2026-12-26'], touched: true, lit: false } },
 }
 
@@ -50,5 +51,25 @@ describe('sauvegarde locale', () => {
     const repository = new LocalStorageProgressRepository(full)
     repository.save(saved)
     expect(repository.load()).toEqual(saved)
+  })
+})
+
+describe('sauvegarde locale d’avant la soustraction', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('la relit sans perte, avec le test de soustraction non passé', () => {
+    const { subtractionTested: _, ...before } = saved
+    localStorage.setItem('calculus.progress', JSON.stringify({ version: 1, ...before }))
+    const repository = new LocalStorageProgressRepository(localStorage)
+
+    expect(repository.load()).toEqual({ ...before, subtractionTested: false })
+    expect(repository.hasUnreadableData()).toBe(false)
+  })
+
+  it('met de côté un test de soustraction qui n’est ni passé ni non passé', () => {
+    const raw = JSON.stringify({ version: 1, ...saved, subtractionTested: 'oui' })
+    localStorage.setItem('calculus.progress', raw)
+
+    expect(new LocalStorageProgressRepository(localStorage).hasUnreadableData()).toBe(true)
   })
 })

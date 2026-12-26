@@ -1,8 +1,7 @@
 import { resultOf, type Calculation } from '../domain/calculation/Calculation'
 import { calculationId, pairKey } from '../domain/calculation/crossingTen'
-import { makeTen } from '../domain/calculation/makeTen'
 import type { Destination } from '../domain/destination/Destination'
-import { splitChoices } from '../domain/exercise/splitChoices'
+import { splitChoices, splitParts } from '../domain/exercise/splitChoices'
 import { tenHunt, type TenHunt } from '../domain/exercise/tenHunt'
 import {
   NEW_RECORD,
@@ -62,16 +61,20 @@ export type Step =
     }
 
 const PLACEMENT_SIZE = 10
-/** Au-delà, on considère qu'elle a compté : la réponse n'est pas encore automatique. */
-const FLUENT_WITHIN_MS = 8_000
+/** Où la progression note que le test de départ de chaque opération a été passé. */
+const PLACEMENT_DONE = { add: 'tested', subtract: 'subtractionTested' } as const
 const RECENT_SIZE = 4
+/** La part des questions de « s'exercer » données aux calculs d'une autre destination. */
+const REVISIT_RATE = 0.25
 
 export const expectedAnswer = (calculation: Calculation, format: Format): number =>
   format === 'missing' ? calculation.right : resultOf(calculation)
 
 /** Déroulé d'une séance : test de départ la première fois, puis voir, comprendre, s'exercer. */
 export class Mission {
+  private readonly destination: Destination
   private readonly all: readonly Calculation[]
+  private readonly revisited: readonly Calculation[]
   private readonly services: Services
   private readonly litAtStart: ReadonlySet<string>
   private readonly practised = new Map<string, Calculation>()
@@ -85,11 +88,15 @@ export class Mission {
 
   constructor(services: Services, destination: Destination) {
     this.services = services
+    this.destination = destination
     this.all = destination.calculations
+    this.revisited = destination.revisited
     this.startedAt = services.clock.now()
     this.askedAt = this.startedAt
-    this.litAtStart = new Set(this.all.map(calculationId).filter((id) => this.recordOf(id).lit))
-    const toPlace = destination.hasPlacement && !services.repository.load().tested
+    // Toutes les étoiles, y compris celles des calculs d'une autre destination.
+    const recordedIds = Object.keys(services.repository.load().records)
+    this.litAtStart = new Set(recordedIds.filter((id) => this.recordOf(id).lit))
+    const toPlace = !services.repository.load()[PLACEMENT_DONE[destination.operator]]
     this.current = toPlace ? this.placementStep(1) : this.nextStep()
   }
 
@@ -129,7 +136,7 @@ export class Mission {
   chooseSplit(first: number): void {
     const step = this.current
     if (step.kind !== 'split' || step.status === 'correct') return
-    const status = first === makeTen(step.calculation).toTen ? 'correct' : 'incorrect'
+    const status = first === splitParts(step.calculation).toTen ? 'correct' : 'incorrect'
     this.current = { ...step, chosen: first, status }
   }
 
@@ -153,14 +160,14 @@ export class Mission {
   }
 
   private answerPlacement(step: Extract<Step, { kind: 'placement' }>, value: number): void {
-    const fluent = this.services.clock.now() - this.askedAt <= FLUENT_WITHIN_MS
+    const fluent = this.services.clock.now() - this.askedAt <= this.destination.fluentWithinMs
     if (fluent && value === resultOf(step.calculation)) this.record(step.calculation, 'correct')
     if (step.rank < step.total) {
       this.current = this.placementStep(step.rank + 1)
       return
     }
     const { repository, clock } = this.services
-    repository.save({ ...repository.load(), tested: true })
+    repository.save({ ...repository.load(), [PLACEMENT_DONE[this.destination.operator]]: true })
     this.startedAt = clock.now()
     this.current = this.nextStep()
   }
@@ -187,8 +194,7 @@ export class Mission {
   /** La fusée pour découvrir un calcul, sinon la découpe maligne. */
   private understandStep(): Step {
     const calculation = this.pick()
-    const choices =
-      calculation.operator === 'add' ? splitChoices(calculation, this.services.random) : undefined
+    const choices = splitChoices(calculation, this.services.random)
     const discovering = !this.recordOf(calculationId(calculation)).touched && !this.rocketWasLast
     if (!choices || discovering) {
       this.rocketWasLast = true
@@ -199,17 +205,26 @@ export class Mission {
   }
 
   private practiseStep(): Step {
-    const calculation = this.pick()
+    const calculation = this.pickRevisited() ?? this.pick()
     // Le calcul à trou ne se pose que pour une addition, une fois sur deux.
     const missing = calculation.operator === 'add' && this.additionsAsked++ % 2 === 1
     const format = missing ? 'missing' : 'result'
     return { kind: 'practise', calculation, format, status: 'answering', helped: false }
   }
 
-  private pick(): Calculation {
+  /** Environ une fois sur quatre, un calcul d'une autre destination déjà réussi. */
+  private pickRevisited(): Calculation | undefined {
+    const candidates = this.revisited.filter(
+      (c) => this.recordOf(calculationId(c)).touched && !this.recentPairs.includes(pairKey(c)),
+    )
+    if (candidates.length === 0 || this.services.random() >= REVISIT_RATE) return undefined
+    return this.pick(candidates)
+  }
+
+  private pick(all = this.all): Calculation {
     const { repository, clock, random } = this.services
     const calculation = pickCalculation(
-      this.all,
+      all,
       repository.load().records,
       clock.today(),
       this.recentPairs,
