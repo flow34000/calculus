@@ -1,8 +1,126 @@
 # Calculus
 
 Application web installable de calcul mental, niveau CE2 : comprendre les nombres, puis s'exercer.
-Sans compte ni serveur, les données restent sur l'appareil.
-Un « Espace adulte », sous la carte, permet d'exporter, d'importer et de réinitialiser la progression.
+Une fusée de 10 places sert à voir le passage par la dizaine, pour l'addition comme pour la
+soustraction.
+
+Sans compte ni serveur : les données restent sur l'appareil, et l'application fonctionne hors
+connexion.
+
+**[Ouvrir l'application](https://flow34000.github.io/calculus/)**
+
+## Aperçu
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/captures/carte-addition.png" width="240" alt="Carte « Cap sur la Lune » : 36 étoiles de la Terre à la Lune, 9 allumées"><br>La carte des additions</td>
+    <td align="center"><img src="docs/captures/carte-soustraction.png" width="240" alt="Carte « Retour sur Terre » : 36 étoiles de la Lune à la Terre, 4 allumées"><br>La carte des soustractions</td>
+    <td align="center"><img src="docs/captures/chasse-aux-dizaines.png" width="240" alt="Chasse aux dizaines : toucher les deux nombres qui font 10 parmi 9, 5 et 5"><br>Voir : la chasse aux dizaines</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/captures/retirer-les-jetons.png" width="240" alt="Calcul 11 − 4 : un jeton retiré, le calcul devient 10 − 3"><br>Comprendre : retirer les jetons</td>
+    <td align="center"><img src="docs/captures/decoupe-maligne.png" width="240" alt="Calcul 13 − 5 coupé en 13 − 3 − 2, soit 10 − 2 = 8"><br>Comprendre : la découpe maligne</td>
+    <td align="center"><img src="docs/captures/espace-adulte.png" width="240" alt="Espace adulte : exporter, importer et réinitialiser la progression"><br>L'Espace adulte</td>
+  </tr>
+</table>
+
+Les étoiles des captures viennent d'une progression fictive.
+
+## Fonctionnalités disponibles
+
+### Deux destinations
+
+| Destination      | Contenu                                        | Stratégie enseignée                                  |
+| ---------------- | ---------------------------------------------- | ---------------------------------------------------- |
+| Cap sur la Lune  | 36 additions qui passent la dizaine            | Compléter à 10 : 8 + 5 = 8 + 2 + 3                   |
+| Retour sur Terre | les 36 soustractions inverses, 11 − 2 à 18 − 9 | Redescendre à 10 (« Make 10 ») : 13 − 5 = 13 − 3 − 2 |
+
+Les deux sont ouvertes dès le début. Chacune a sa carte, son compteur d'étoiles et son test de
+départ.
+
+### Une mission de 5 ou 10 minutes
+
+À la première mission d'une destination, un **test de départ** pose 10 calculs, avec la réponse
+« Je ne sais pas encore ». Une réponse compte si elle est juste en 8 secondes au plus pour une
+addition, 12 pour une soustraction, sans chronomètre à l'écran.
+
+La mission enchaîne ensuite quatre étapes. La question en cours se termine toujours.
+
+| Étape             | 10 min | 5 min | Ce que fait l'enfant                                                              |
+| ----------------- | ------ | ----- | --------------------------------------------------------------------------------- |
+| 1. Voir           | 2 min  | 1 min | Chasse aux dizaines : trouver les deux nombres qui font 10, puis le total         |
+| 2. Comprendre     | 4 min  | 2 min | Remplir la fusée ou retirer ses jetons, en alternance avec la « découpe maligne » |
+| 3. S'exercer      | 3 min  | 90 s  | Répondre au pavé numérique                                                        |
+| 4. Faire le point |        |       | Voir les étoiles allumées et les calculs qui chauffent                            |
+
+Pendant l'entraînement :
+
+- une addition se pose aussi à trou (« 8 + ? = 13 ») ;
+- en soustraction, environ une question sur quatre reprend une addition déjà réussie ;
+- « Je veux voir la fusée » affiche la stratégie avant de répondre ; après une erreur,
+  l'enfant la regarde puis refait le calcul. Une réponse donnée après l'aide ne compte pas ;
+- en soustraction, l'aide rappelle l'addition liée (5 + 8 = 13).
+
+### Le suivi
+
+Chaque calcul a son étoile : **à découvrir**, **ça chauffe** (réussi au moins une fois) ou **je le
+sais** (3 réussites de suite, sans aide, sur au moins deux jours). Une erreur remet la série à zéro ;
+une étoile allumée le reste.
+
+L'application propose surtout les calculs en cours d'apprentissage, revient parfois sur les autres
+et évite de reposer deux fois de suite les mêmes nombres.
+
+### L'Espace adulte
+
+Sous la carte, il permet d'exporter la progression dans un fichier, de l'importer (sur un autre
+appareil, par exemple) et de la réinitialiser, avec confirmation avant tout remplacement ou
+effacement. Le téléchargement du fichier reste à vérifier sur iPhone et iPad.
+
+### Installation et mises à jour
+
+L'application s'installe depuis le navigateur. Elle cherche une nouvelle version à l'ouverture et à
+chaque retour au premier plan, puis l'applique depuis la carte, sans couper une mission.
+
+## À venir
+
+Ces évolutions n'ont pas de calendrier.
+
+**Décidées** (voir l'[ADR 0002](docs/adr/0002-soustraction.md)), une à la fois :
+
+- la stratégie « From 10 » : 13 − 5 = (10 − 5) + 3 ;
+- puis « Missing Part », de 5 à 13, avec le format « 5 + ? = 13 ».
+
+**Envisagées**, à préciser :
+
+- une image flash de la boîte de dix à l'étape « Voir » ;
+- les presque doubles : 6 + 7 = 6 + 6 + 1 ;
+- le passage par la dizaine avec de plus grands nombres : 47 + 8, 52 − 7 ;
+- l'ajout de 9 à 39, la valeur de position (34 + 52, 64 − 28) et la multiplication ;
+- un chronomètre contre son propre record, une fois les calculs sus ;
+- un bilan pour l'adulte.
+
+## Maquettes
+
+Les maquettes de départ, antérieures à la soustraction et à l'Espace adulte. L'application s'en
+écarte, notamment sur la carte.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/captures/maquette-1-carte.png" width="160" alt="Maquette de la carte « Cap sur la Lune »"><br>La carte</td>
+    <td align="center"><img src="docs/captures/maquette-2-comprendre.png" width="160" alt="Maquette « Remplis la fusée » pour 8 + 5"><br>Comprendre</td>
+    <td align="center"><img src="docs/captures/maquette-3-exercice.png" width="160" alt="Maquette de l'exercice 7 + 6 avec pavé numérique"><br>S'exercer</td>
+    <td align="center"><img src="docs/captures/maquette-4-aide.png" width="160" alt="Maquette de l'aide : la fusée montre 7 + 6 = 10 + 3"><br>Après une erreur</td>
+    <td align="center"><img src="docs/captures/maquette-5-fin.png" width="160" alt="Maquette de fin de mission : une étoile allumée et deux calculs qui chauffent"><br>Fin de mission</td>
+  </tr>
+</table>
+
+## Méthode
+
+L'application s'appuie principalement sur la méthode de Greg Tang (regrouper et décomposer au lieu
+de compter un par un), dans le cadre du programme français du cycle 2. Aucune évaluation
+indépendante de la méthode elle-même n'a été trouvée (recherche non exhaustive, décembre 2026) :
+voir l'[ADR 0001](docs/adr/0001-methode-greg-tang.md). Les visuels et les noms de jeux sont propres à
+l'application.
 
 ## Développer
 
