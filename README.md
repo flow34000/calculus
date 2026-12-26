@@ -21,11 +21,11 @@ pnpm build    # version publiée dans dist/
 Hexagonale, avec des dépendances dirigées vers le domaine :
 
 - `src/domain` : règles métier en TypeScript pur ;
-- `src/application` : cas d'usage et ports (à venir) ;
-- `src/adapters` : stockage, fichier, horloge, hasard (à venir) ;
+- `src/application` : cas d'usage et ports ;
+- `src/adapters` : stockage local et horloge ;
 - `src/ui` : écrans Vue.
 
-Le lint interdit à une couche d'importer les couches plus externes.
+Le lint interdit au domaine et à l'application d'importer les couches plus externes.
 
 ## Publication
 
