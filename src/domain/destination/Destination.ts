@@ -7,18 +7,20 @@ export interface Destination {
   readonly operator: Operator
   /** Dans l'ordre d'apprentissage, qui est aussi celui des étoiles de la carte. */
   readonly calculations: readonly Calculation[]
-  /** La première mission commence par un test de départ. */
-  readonly hasPlacement: boolean
+  /** Au test de départ, une réponse juste ne compte que dans ce délai. */
+  readonly fluentWithinMs: number
 }
 
 export const ADDITION: Destination = {
   operator: 'add',
   calculations: crossingTenAdditions(),
-  hasPlacement: true,
+  // Au-delà, on considère qu'elle a compté : la réponse n'est pas encore automatique.
+  fluentWithinMs: 8_000,
 }
 
 export const SUBTRACTION: Destination = {
   operator: 'subtract',
   calculations: crossingTenSubtractions(),
-  hasPlacement: false,
+  // Une soustraction demande plus de temps qu'une addition (ADR 0002).
+  fluentWithinMs: 12_000,
 }

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { subtraction } from '../domain/calculation/Calculation'
+import { resultOf, subtraction } from '../domain/calculation/Calculation'
 import { calculationId } from '../domain/calculation/crossingTen'
 import { ADDITION, SUBTRACTION, type Destination } from '../domain/destination/Destination'
 import { Mission, type Step } from './Mission'
 import { EMPTY_PROGRESS } from './ports'
 import { fakeServices } from './testing/fakeServices'
 
-const tested = () => fakeServices({ ...EMPTY_PROGRESS, tested: true })
+const tested = () => fakeServices({ ...EMPTY_PROGRESS, tested: true, subtractionTested: true })
 
 function ofKind<K extends Step['kind']>(mission: Mission, kind: K) {
   const step = mission.step
@@ -69,6 +69,82 @@ describe('test de départ', () => {
     mission.answer(0)
 
     expect(services.repository.load().records).toEqual({})
+  })
+})
+
+describe('test de départ de la soustraction', () => {
+  /** Répond à la question posée après `seconds` secondes. */
+  function answerAfter(mission: Mission, services: ReturnType<typeof fakeServices>) {
+    let elapsed = 0
+    return (seconds: number, value?: number) => {
+      const { calculation } = ofKind(mission, 'placement')
+      elapsed += seconds
+      services.clock.set(elapsed / 60)
+      mission.answer(value ?? resultOf(calculation))
+      return calculationId(calculation)
+    }
+  }
+
+  const retained = (services: ReturnType<typeof fakeServices>) =>
+    Object.keys(services.repository.load().records)
+
+  function skipPlacement(mission: Mission) {
+    while (mission.step.kind === 'placement') mission.answer(-1)
+  }
+
+  it('pose les 10 premières soustractions de la liste, puis commence', () => {
+    const services = fakeServices()
+    const mission = new Mission(services, SUBTRACTION)
+    const asked: string[] = []
+    while (mission.step.kind === 'placement') {
+      const { calculation } = ofKind(mission, 'placement')
+      asked.push(calculationId(calculation))
+      mission.answer(-1)
+    }
+
+    expect(asked).toEqual(SUBTRACTION.calculations.slice(0, 10).map(calculationId))
+    expect(mission.step.kind).toBe('tens')
+    expect(retained(services)).toEqual([])
+  })
+
+  it('retient les réponses justes en 12 secondes au plus', () => {
+    const services = fakeServices()
+    const mission = new Mission(services, SUBTRACTION)
+    const reply = answerAfter(mission, services)
+
+    const fluent = reply(12)
+    reply(12.1)
+    reply(1, 0)
+
+    expect(retained(services)).toEqual([fluent])
+  })
+
+  it('garde 8 secondes pour l’addition', () => {
+    const services = fakeServices()
+    const mission = new Mission(services, ADDITION)
+    const reply = answerAfter(mission, services)
+
+    const fluent = reply(8)
+    reply(8.1)
+
+    expect(retained(services)).toEqual([fluent])
+  })
+
+  it('ne le pose qu’une fois', () => {
+    const services = fakeServices()
+    skipPlacement(new Mission(services, SUBTRACTION))
+
+    expect(new Mission(services, SUBTRACTION).step.kind).toBe('tens')
+  })
+
+  it('est indépendant du test de l’addition, dans les deux sens', () => {
+    const additionFirst = fakeServices()
+    skipPlacement(new Mission(additionFirst, ADDITION))
+    expect(new Mission(additionFirst, SUBTRACTION).step.kind).toBe('placement')
+
+    const subtractionFirst = fakeServices()
+    skipPlacement(new Mission(subtractionFirst, SUBTRACTION))
+    expect(new Mission(subtractionFirst, ADDITION).step.kind).toBe('placement')
   })
 })
 
@@ -164,7 +240,7 @@ describe('mission « Retour sur Terre »', () => {
   }
 
   it('commence par la chasse aux dizaines, sans le test de départ de l’addition', () => {
-    const services = fakeServices()
+    const services = fakeServices({ ...EMPTY_PROGRESS, subtractionTested: true })
     const mission = new Mission(services, SUBTRACTION)
 
     expect(mission.step.kind).toBe('tens')
@@ -173,7 +249,7 @@ describe('mission « Retour sur Terre »', () => {
 
   it('fait comprendre avec la fusée, y compris un calcul déjà réussi', () => {
     const records = Object.fromEntries(SUBTRACTION.calculations.map((c) => [calculationId(c), lit]))
-    const services = fakeServices({ ...EMPTY_PROGRESS, tested: true, records })
+    const services = fakeServices({ ...EMPTY_PROGRESS, subtractionTested: true, records })
     const mission = new Mission(services, SUBTRACTION)
     services.clock.set(1)
 
@@ -202,7 +278,7 @@ describe('mission « Retour sur Terre »', () => {
   it('espace les deux soustractions liées à la même addition', () => {
     const records = Object.fromEntries(SUBTRACTION.calculations.map((c) => [calculationId(c), lit]))
     const services = {
-      ...fakeServices({ ...EMPTY_PROGRESS, tested: true, records }),
+      ...fakeServices({ ...EMPTY_PROGRESS, subtractionTested: true, records }),
       random: seeded(7),
     }
     const { mission } = practisingSubtraction(services)

@@ -62,8 +62,8 @@ export type Step =
     }
 
 const PLACEMENT_SIZE = 10
-/** Au-delà, on considère qu'elle a compté : la réponse n'est pas encore automatique. */
-const FLUENT_WITHIN_MS = 8_000
+/** Où la progression note que le test de départ de chaque opération a été passé. */
+const PLACEMENT_DONE = { add: 'tested', subtract: 'subtractionTested' } as const
 const RECENT_SIZE = 4
 
 export const expectedAnswer = (calculation: Calculation, format: Format): number =>
@@ -71,6 +71,7 @@ export const expectedAnswer = (calculation: Calculation, format: Format): number
 
 /** Déroulé d'une séance : test de départ la première fois, puis voir, comprendre, s'exercer. */
 export class Mission {
+  private readonly destination: Destination
   private readonly all: readonly Calculation[]
   private readonly services: Services
   private readonly litAtStart: ReadonlySet<string>
@@ -85,11 +86,12 @@ export class Mission {
 
   constructor(services: Services, destination: Destination) {
     this.services = services
+    this.destination = destination
     this.all = destination.calculations
     this.startedAt = services.clock.now()
     this.askedAt = this.startedAt
     this.litAtStart = new Set(this.all.map(calculationId).filter((id) => this.recordOf(id).lit))
-    const toPlace = destination.hasPlacement && !services.repository.load().tested
+    const toPlace = !services.repository.load()[PLACEMENT_DONE[destination.operator]]
     this.current = toPlace ? this.placementStep(1) : this.nextStep()
   }
 
@@ -153,14 +155,14 @@ export class Mission {
   }
 
   private answerPlacement(step: Extract<Step, { kind: 'placement' }>, value: number): void {
-    const fluent = this.services.clock.now() - this.askedAt <= FLUENT_WITHIN_MS
+    const fluent = this.services.clock.now() - this.askedAt <= this.destination.fluentWithinMs
     if (fluent && value === resultOf(step.calculation)) this.record(step.calculation, 'correct')
     if (step.rank < step.total) {
       this.current = this.placementStep(step.rank + 1)
       return
     }
     const { repository, clock } = this.services
-    repository.save({ ...repository.load(), tested: true })
+    repository.save({ ...repository.load(), [PLACEMENT_DONE[this.destination.operator]]: true })
     this.startedAt = clock.now()
     this.current = this.nextStep()
   }

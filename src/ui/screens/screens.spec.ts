@@ -1,6 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { describe, expect, it } from 'vite-plus/test'
 import { createMemoryHistory } from 'vue-router'
+import { EMPTY_PROGRESS } from '../../application/ports'
 import { fakeServices } from '../../application/testing/fakeServices'
 import App from '../App.vue'
 import { createAppRouter } from '../router'
@@ -59,7 +60,9 @@ function shownTerms(app: VueWrapper): [number, number] {
 describe('écrans', () => {
   it('la carte montre les étoiles déjà allumées', async () => {
     const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
-    const app = await openApp(fakeServices({ duration: 5, tested: true, records: { '9+2': lit } }))
+    const app = await openApp(
+      fakeServices({ ...EMPTY_PROGRESS, tested: true, records: { '9+2': lit } }),
+    )
 
     expect(app.text()).toContain('1 étoile allumée sur 36')
     expect(app.findAll('[data-star="known"]')).toHaveLength(1)
@@ -78,7 +81,7 @@ describe('écrans', () => {
   })
 
   it('une mission complète : chercher, comprendre, se tromper, revoir, réussir, terminer', async () => {
-    const services = fakeServices({ duration: 5, tested: true, records: {} })
+    const services = fakeServices({ ...EMPTY_PROGRESS, tested: true })
     const app = await openApp(services)
     await press(app, 'Décoller')
 
@@ -114,6 +117,23 @@ describe('écrans', () => {
   })
 })
 
+describe('test de départ de la soustraction', () => {
+  it('10 soustractions à la première mission « Retour sur Terre », puis la mission', async () => {
+    const services = fakeServices({ ...EMPTY_PROGRESS, tested: true })
+    const app = await openApp(services)
+    await press(app, 'Retour sur Terre')
+    await press(app, 'Décoller')
+    expect(shownSubtraction(app)).toEqual([11, 2])
+
+    for (let question = 1; question <= 10; question++) {
+      expect(app.text()).toContain(`Question ${question} sur 10`)
+      await press(app, 'Je ne sais pas encore')
+    }
+
+    expect(app.text()).toContain('Chasse aux dizaines')
+  })
+})
+
 /** Le calcul tel qu'il se réécrit pendant qu'on retire les jetons. */
 const rewriting = (app: VueWrapper) => app.find('.card .result').text()
 
@@ -125,7 +145,7 @@ describe('« Retour sur Terre »', () => {
 
   it('l’application s’ouvre sur la Lune, et un onglet montre la carte du retour', async () => {
     const records = { '11−2': lit, '11−9': lit, '18−9': lit }
-    const app = await openApp(fakeServices({ duration: 5, tested: true, records }))
+    const app = await openApp(fakeServices({ ...EMPTY_PROGRESS, tested: true, records }))
     expect(current(app)).toBe('Cap sur la Lune')
     expect(app.text()).toContain('0 étoile allumée sur 36')
 
@@ -152,7 +172,7 @@ describe('« Retour sur Terre »', () => {
   })
 
   it('une mission : retirer les jetons, se tromper, revoir, réussir, retrouver la carte', async () => {
-    const services = fakeServices()
+    const services = fakeServices({ ...EMPTY_PROGRESS, subtractionTested: true })
     const app = await openApp(services)
     await press(app, 'Retour sur Terre')
     await press(app, 'Décoller')
