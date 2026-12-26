@@ -1,0 +1,8 @@
+# Alias vite et vitest aux versions embarquées par Vite+ (cf. `vp toolchain`).
+overrides:
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  vitest@*: 5.1.2
+peerDependencyRules:
+  allowAny:
+    - vite
+    - vitest
