@@ -9,6 +9,7 @@
       </nav>
       <p class="count">{{ summary }}</p>
     </header>
+    <p v-if="notice" class="notice" role="status">{{ notice }}</p>
     <p v-if="unreadable" class="alert" role="alert">
       La sauvegarde n’a pas pu être relue. Elle est conservée de côté.
     </p>
@@ -32,17 +33,19 @@
       </button>
     </fieldset>
     <RouterLink :to="place.missionPath" class="primary">Décoller</RouterLink>
+    <RouterLink to="/adulte" class="adult">Espace adulte</RouterLink>
   </main>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { calculationId } from '../../domain/calculation/crossingTen'
 import { NEW_RECORD, starState, type StarState } from '../../domain/mastery/CalculationRecord'
 import type { Duration } from '../../domain/session/sessionPlan'
 import StarIcon from '../components/StarIcon.vue'
 import StarMap from '../components/StarMap.vue'
+import { takeNotice } from '../notice'
 import { PLACES, type Place } from '../places'
 import { useServices } from '../services'
 
@@ -57,6 +60,12 @@ const props = defineProps<{ place: Place }>()
 const { repository } = useServices()
 const { records, duration: savedDuration } = repository.load()
 const unreadable = repository.hasUnreadableData()
+
+const notice = ref(takeNotice())
+watch(
+  () => props.place,
+  () => (notice.value = undefined),
+)
 
 /** Recalculées au changement d'onglet : l'écran est réutilisé. */
 const stars = computed(() =>
@@ -112,6 +121,25 @@ function choose(choice: Duration) {
 .count,
 .legend {
   color: var(--soft);
+}
+
+.adult {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+
+.notice {
+  padding: 0.5rem;
+  border: 2px solid var(--soft);
+  border-radius: 0.75rem;
+  text-align: center;
 }
 
 .alert {

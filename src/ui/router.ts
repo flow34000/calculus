@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory, type Router, type RouterHistory } from 'vue-router'
 import { PLACES } from './places'
+import AdultScreen from './screens/AdultScreen.vue'
 import HomeScreen from './screens/HomeScreen.vue'
 import MissionScreen from './screens/MissionScreen.vue'
 
@@ -12,6 +13,7 @@ export function createAppRouter(history: RouterHistory = createWebHashHistory())
         { path: place.mapPath, component: HomeScreen, props: { place }, meta: { map: true } },
         { path: place.missionPath, component: MissionScreen, props: { place } },
       ]),
+      { path: '/adulte', component: AdultScreen },
       { path: '/:pathMatch(.*)*', redirect: '/' },
     ],
   })

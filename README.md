@@ -2,6 +2,7 @@
 
 Application web installable de calcul mental, niveau CE2 : comprendre les nombres, puis s'exercer.
 Sans compte ni serveur, les données restent sur l'appareil.
+Un « Espace adulte », sous la carte, permet d'exporter, d'importer et de réinitialiser la progression.
 
 ## Développer
 

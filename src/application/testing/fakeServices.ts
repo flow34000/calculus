@@ -10,6 +10,12 @@ export function fakeServices(initial: Progress = EMPTY_PROGRESS) {
       save: (next: Progress) => {
         progress = next
       },
+      replace: (next: Progress) => {
+        progress = next
+      },
+      reset: () => {
+        progress = EMPTY_PROGRESS
+      },
       hasUnreadableData: () => false,
     },
     clock: {
