@@ -3,7 +3,7 @@
     <header>
       <h1 class="visually-hidden">{{ place.title }}</h1>
       <nav class="tabs" aria-label="Destinations">
-        <RouterLink v-for="tab in PLACES" :key="tab.map" :to="tab.map" replace class="tab">
+        <RouterLink v-for="tab in PLACES" :key="tab.mapPath" :to="tab.mapPath" replace class="tab">
           {{ tab.title }}
         </RouterLink>
       </nav>
@@ -31,7 +31,7 @@
         {{ choice }} minutes
       </button>
     </fieldset>
-    <RouterLink :to="place.mission" class="primary">Décoller</RouterLink>
+    <RouterLink :to="place.missionPath" class="primary">Décoller</RouterLink>
   </main>
 </template>
 

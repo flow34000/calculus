@@ -39,32 +39,39 @@ const props = withDefaults(
   defineProps<{
     blue: number
     orange?: number
+    /** Jetons qu'on a sortis, encore dessinés à leur place. */
+    removed?: number
     interactive?: boolean
     /** La couleur des jetons qu'on peut sortir. */
     takeable?: TokenColor
   }>(),
-  { orange: 0, takeable: 'orange' },
+  { orange: 0, removed: 0, takeable: 'orange' },
 )
 defineEmits<{ take: [index: number] }>()
 
 const cells = computed<(TokenColor | null)[]>(() =>
   Array.from({ length: 10 }, (_, index) => {
     if (index < props.blue) return 'blue'
-    return index < props.blue + props.orange ? 'orange' : null
+    if (index < props.blue + props.orange) return 'orange'
+    return index < props.blue + props.orange + props.removed ? 'removed' : null
   }),
 )
 
-const full = computed(() => cells.value.every(Boolean))
+const full = computed(() => props.blue + props.orange === 10)
 
 const label = computed(() => {
   const added = props.orange > 0 ? ` et ${props.orange} jetons orange` : ''
-  return `Fusée de 10 places : ${props.blue} jetons bleus${added}`
+  const gone = props.removed > 0 ? ` et ${props.removed} jetons retirés` : ''
+  return `Fusée de 10 places : ${props.blue} jetons bleus${added}${gone}`
 })
 
 function cellLabel(cell: TokenColor | null): string {
   if (cell === null) return 'Place vide'
-  if (cell !== props.takeable) return 'Jeton bleu'
-  return cell === 'blue' ? 'Retirer un jeton de la fusée' : 'Jeton orange, toucher pour le sortir'
+  if (cell === 'removed') return 'Jeton retiré'
+  if (cell === 'blue') {
+    return props.takeable === 'blue' ? 'Retirer un jeton de la fusée' : 'Jeton bleu'
+  }
+  return props.takeable === 'orange' ? 'Jeton orange, toucher pour le sortir' : 'Jeton orange'
 }
 </script>
 

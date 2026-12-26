@@ -9,8 +9,8 @@ export function createAppRouter(history: RouterHistory = createWebHashHistory())
     history,
     routes: [
       ...PLACES.flatMap((place) => [
-        { path: place.map, component: HomeScreen, props: { place }, meta: { map: true } },
-        { path: place.mission, component: MissionScreen, props: { place } },
+        { path: place.mapPath, component: HomeScreen, props: { place }, meta: { map: true } },
+        { path: place.missionPath, component: MissionScreen, props: { place } },
       ]),
       { path: '/:pathMatch(.*)*', redirect: '/' },
     ],

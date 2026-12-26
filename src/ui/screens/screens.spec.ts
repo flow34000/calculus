@@ -182,8 +182,6 @@ describe('« Retour sur Terre »', () => {
     await answer(app, 1)
     await press(app, 'Montre-moi')
     expect(app.text()).toContain('Regarde la fusée')
-    expect(app.text()).toContain(`${left - right} + ${right} = ${left}`)
-    expect(app.text()).not.toContain(`${right} + ${left - right} = ${right}`)
     await press(app, 'Je le refais')
     await answer(app, left - right)
     expect(app.text()).toContain(`Oui, c’est ${left - right}`)

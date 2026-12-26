@@ -1,7 +1,7 @@
 <template>
   <main class="screen" :class="step.kind === 'done' ? 'screen--night' : 'screen--day'">
     <header v-if="step.kind !== 'done'" class="header">
-      <RouterLink :to="place.map" replace class="back" aria-label="Revenir à la carte">
+      <RouterLink :to="place.mapPath" replace class="back" aria-label="Revenir à la carte">
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M15 5l-7 7 7 7" />
         </svg>
@@ -56,7 +56,7 @@
       :calculation="step.calculation"
       @retry="retry"
     />
-    <MissionDone v-else :lit="step.lit" :warm="step.warm" :map="place.map" />
+    <MissionDone v-else :lit="step.lit" :warm="step.warm" :map="place.mapPath" />
   </main>
 </template>
 
