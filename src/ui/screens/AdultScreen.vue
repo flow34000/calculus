@@ -60,7 +60,12 @@ import { RouterLink, useRouter } from 'vue-router'
 import type { Progress } from '../../application/ports'
 import { readBackup, writeBackup, type Backup } from '../../application/progressFormat'
 import { calculationId } from '../../domain/calculation/crossingTen'
-import { ADDITION, SUBTRACTION, type Destination } from '../../domain/destination/Destination'
+import {
+  ADDITION,
+  MISSING_PART,
+  SUBTRACTION,
+  type Destination,
+} from '../../domain/destination/Destination'
 import { downloadFile } from '../download'
 import { leaveNotice } from '../notice'
 import { useServices } from '../services'
@@ -116,9 +121,11 @@ function confirm() {
 }
 
 function litStars({ records }: Progress): string {
-  const count = (destination: Destination) =>
-    destination.calculations.filter((c) => records[calculationId(c)]?.lit).length
-  return `${count(ADDITION)} sur la Lune, ${count(SUBTRACTION)} sur Terre`
+  const count = (...destinations: Destination[]) =>
+    destinations
+      .flatMap((destination) => destination.calculations)
+      .filter((c) => records[calculationId(c)]?.lit).length
+  return `${count(ADDITION)} sur la Lune, ${count(SUBTRACTION, MISSING_PART)} sur Terre`
 }
 
 function datedFrom({ exportedOn }: Backup): string {

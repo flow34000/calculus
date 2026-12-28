@@ -45,18 +45,30 @@ import StarIcon from './StarIcon.vue'
 /** `toEarth` : le trajet du retour, de la Lune vers la Terre. */
 const props = defineProps<{ stars: readonly StarState[]; toEarth?: boolean }>()
 
-const PER_ROW = 6
+/** La largeur et la hauteur que les étoiles occupent. */
+const SPAN = 270
+
+/**
+ * Une grille à peu près carrée, pour que 36, 20 ou 16 étoiles remplissent la carte et que le trajet
+ * finisse du même côté.
+ */
+const grid = computed(() => {
+  const perRow = Math.ceil(Math.sqrt(props.stars.length))
+  const rows = Math.ceil(props.stars.length / perRow)
+  return { perRow, column: SPAN / (perRow - 1), row: SPAN / (rows - 1) }
+})
 
 /** La route serpente entre la Terre (en bas) et la Lune (en haut), une étoile par calcul. */
 function point(index: number) {
-  const row = Math.floor(index / PER_ROW)
-  const column = index % PER_ROW
+  const { perRow, column: columnGap, row: rowGap } = grid.value
+  const row = Math.floor(index / perRow)
+  const offset = columnGap * (index % perRow)
   const heading = row % 2 === 0 ? 1 : -1
   return {
     row,
     heading,
-    x: heading === 1 ? 46 + 54 * column : 316 - 54 * column,
-    y: props.toEarth ? 150 + 54 * row : 420 - 54 * row,
+    x: heading === 1 ? 46 + offset : 46 + SPAN - offset,
+    y: props.toEarth ? 150 + rowGap * row : 420 - rowGap * row,
   }
 }
 

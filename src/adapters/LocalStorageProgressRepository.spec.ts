@@ -6,6 +6,7 @@ const saved: Progress = {
   duration: 10,
   tested: true,
   subtractionTested: true,
+  missingPartTested: true,
   records: { '9+2': { streak: 1, successDays: ['2026-12-26'], touched: true, lit: false } },
 }
 
@@ -59,12 +60,21 @@ describe('sauvegarde locale d’avant la soustraction', () => {
   beforeEach(() => localStorage.clear())
 
   it('la relit sans perte, avec le test de soustraction non passé', () => {
-    const { subtractionTested: _, ...before } = saved
+    const { subtractionTested: _, missingPartTested: __, ...before } = saved
     localStorage.setItem('calculus.progress', JSON.stringify({ version: 1, ...before }))
     const repository = new LocalStorageProgressRepository(localStorage)
 
-    expect(repository.load()).toEqual({ ...before, subtractionTested: false })
+    const flags = { subtractionTested: false, missingPartTested: false }
+    expect(repository.load()).toEqual({ ...before, ...flags })
     expect(repository.hasUnreadableData()).toBe(false)
+  })
+
+  it('relit une sauvegarde d’avant « Trouver ce qui manque », avec son test non passé', () => {
+    const { missingPartTested: _, ...before } = saved
+    localStorage.setItem('calculus.progress', JSON.stringify({ version: 1, ...before }))
+    const repository = new LocalStorageProgressRepository(localStorage)
+
+    expect(repository.load()).toEqual({ ...before, missingPartTested: false })
   })
 
   it('met de côté un test de soustraction qui n’est ni passé ni non passé', () => {

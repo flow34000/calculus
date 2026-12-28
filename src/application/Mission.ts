@@ -1,5 +1,6 @@
-import { resultOf, type Calculation } from '../domain/calculation/Calculation'
+import { gapOf, resultOf, type Calculation } from '../domain/calculation/Calculation'
 import { calculationId, pairKey } from '../domain/calculation/crossingTen'
+import { strategyOf } from '../domain/calculation/strategy'
 import type { Destination } from '../domain/destination/Destination'
 import { splitChoices, splitParts } from '../domain/exercise/splitChoices'
 import { tenHunt, type TenHunt } from '../domain/exercise/tenHunt'
@@ -20,7 +21,10 @@ export interface Services {
 }
 
 export type AnswerStatus = 'answering' | 'correct' | 'incorrect'
-/** `result` : 8 + 5 = ?   `missing` : 8 + ? = 13, pour les additions seulement. */
+/**
+ * `result` : 8 + 5 = ?   `missing` : 8 + ? = 13 pour une addition, 9 + ? = 12 pour une
+ * soustraction dont on cherche ce qui manque.
+ */
 export type Format = 'result' | 'missing'
 
 export type Step =
@@ -61,14 +65,18 @@ export type Step =
     }
 
 const PLACEMENT_SIZE = 10
-/** Où la progression note que le test de départ de chaque opération a été passé. */
-const PLACEMENT_DONE = { add: 'tested', subtract: 'subtractionTested' } as const
+/** Où la progression note que le test de départ de chaque destination a été passé. */
+const PLACEMENT_DONE = {
+  addition: 'tested',
+  subtraction: 'subtractionTested',
+  missingPart: 'missingPartTested',
+} as const
 const RECENT_SIZE = 4
 /** La part des questions de « s'exercer » données aux calculs d'une autre destination. */
 const REVISIT_RATE = 0.25
 
 export const expectedAnswer = (calculation: Calculation, format: Format): number =>
-  format === 'missing' ? calculation.right : resultOf(calculation)
+  format === 'missing' ? gapOf(calculation).hidden : resultOf(calculation)
 
 /** Déroulé d'une séance : test de départ la première fois, puis voir, comprendre, s'exercer. */
 export class Mission {
@@ -81,7 +89,7 @@ export class Mission {
   private startedAt: number
   private askedAt: number
   private recentPairs: string[] = []
-  private additionsAsked = 0
+  private gapCandidatesAsked = 0
   private rocketWasLast = false
   private questions = 0
   private current: Step
@@ -96,7 +104,7 @@ export class Mission {
     // Toutes les étoiles, y compris celles des calculs d'une autre destination.
     const recordedIds = Object.keys(services.repository.load().records)
     this.litAtStart = new Set(recordedIds.filter((id) => this.recordOf(id).lit))
-    const toPlace = !services.repository.load()[PLACEMENT_DONE[destination.operator]]
+    const toPlace = !services.repository.load()[PLACEMENT_DONE[destination.id]]
     this.current = toPlace ? this.placementStep(1) : this.nextStep()
   }
 
@@ -167,7 +175,7 @@ export class Mission {
       return
     }
     const { repository, clock } = this.services
-    repository.save({ ...repository.load(), [PLACEMENT_DONE[this.destination.operator]]: true })
+    repository.save({ ...repository.load(), [PLACEMENT_DONE[this.destination.id]]: true })
     this.startedAt = clock.now()
     this.current = this.nextStep()
   }
@@ -191,7 +199,7 @@ export class Mission {
     return this.summary()
   }
 
-  /** La fusée pour découvrir un calcul, sinon la découpe maligne. */
+  /** La fusée pour découvrir un calcul, ou s'il n'y a rien à découper, sinon la découpe maligne. */
   private understandStep(): Step {
     const calculation = this.pick()
     const choices = splitChoices(calculation, this.services.random)
@@ -206,10 +214,19 @@ export class Mission {
 
   private practiseStep(): Step {
     const calculation = this.pickRevisited() ?? this.pick()
-    // Le calcul à trou ne se pose que pour une addition, une fois sur deux.
-    const missing = calculation.operator === 'add' && this.additionsAsked++ % 2 === 1
+    const missing = this.asksWithGap(calculation) && this.gapCandidatesAsked++ % 2 === 1
     const format = missing ? 'missing' : 'result'
     return { kind: 'practise', calculation, format, status: 'answering', helped: false }
+  }
+
+  /**
+   * Le calcul à trou se pose une fois sur deux, pour une addition sur la Lune et pour une
+   * soustraction dont on cherche ce qui manque. Une addition mêlée reste « 8 + 5 = ? » : à trou,
+   * elle se confondrait avec « 9 + ? = 12 ».
+   */
+  private asksWithGap(calculation: Calculation): boolean {
+    if (calculation.operator !== this.destination.operator) return false
+    return calculation.operator === 'add' || strategyOf(calculation) === 'missingPart'
   }
 
   /** Environ une fois sur quatre, un calcul d'une autre destination déjà réussi. */

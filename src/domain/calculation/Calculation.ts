@@ -35,6 +35,17 @@ export function written(calculation: Calculation): string {
   return `${calculation.left} ${signOf(calculation)} ${calculation.right}`
 }
 
+/**
+ * Le même calcul à trou : `known` et le nombre caché `hidden` donnent `total`.
+ * 8 + ? = 13 cache le second terme, 9 + ? = 12 cache la différence de 12 − 9.
+ */
+export function gapOf(calculation: Calculation) {
+  const { left, operator, right } = calculation
+  return operator === 'add'
+    ? { known: left, hidden: right, total: left + right }
+    : { known: right, hidden: left - right, total: left }
+}
+
 function assertNatural(value: number): void {
   if (!Number.isInteger(value) || value < 0) {
     throw new RangeError(`${value} n’est pas un entier naturel`)

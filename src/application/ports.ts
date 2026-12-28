@@ -5,8 +5,10 @@ export interface Progress {
   readonly duration: Duration
   /** Le test de départ de l'addition a été passé. */
   readonly tested: boolean
-  /** Le test de départ de la soustraction a été passé. */
+  /** Le test de départ de la soustraction, en redescendant à 10, a été passé. */
   readonly subtractionTested: boolean
+  /** Le test de départ de la soustraction, en cherchant ce qui manque, a été passé. */
+  readonly missingPartTested: boolean
   readonly records: Records
 }
 
@@ -14,6 +16,7 @@ export const EMPTY_PROGRESS: Progress = {
   duration: 5,
   tested: false,
   subtractionTested: false,
+  missingPartTested: false,
   records: {},
 }
 
