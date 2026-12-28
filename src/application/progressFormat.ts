@@ -44,11 +44,14 @@ function parseJson(text: string): unknown {
 function progressFrom(data: unknown): Progress | undefined {
   if (!isObject(data) || data['version'] !== VERSION) return undefined
   // Chaque test de départ est absent des sauvegardes qui le précèdent.
-  const { duration, records, tested = false, subtractionTested = false } = data
+  const { duration, records } = data
+  const { tested = false, subtractionTested = false, missingPartTested = false } = data
   if (typeof tested !== 'boolean' || typeof subtractionTested !== 'boolean') return undefined
+  if (typeof missingPartTested !== 'boolean') return undefined
   if (duration !== 5 && duration !== 10) return undefined
   if (!isObject(records) || !Object.values(records).every(isRecord)) return undefined
-  return { duration, tested, subtractionTested, records: records as Progress['records'] }
+  const flags = { tested, subtractionTested, missingPartTested }
+  return { duration, ...flags, records: records as Progress['records'] }
 }
 
 function isRecord(value: unknown): boolean {

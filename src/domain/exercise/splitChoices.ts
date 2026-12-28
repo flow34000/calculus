@@ -1,6 +1,7 @@
 import type { Calculation } from '../calculation/Calculation'
 import { downToTen } from '../calculation/downToTen'
 import { makeTen } from '../calculation/makeTen'
+import { strategyOf } from '../calculation/strategy'
 import type { Random } from '../session/pickCalculation'
 
 /** En dessous, il n'y a pas trois façons de couper le nombre. */
@@ -19,8 +20,12 @@ export function splitParts(calculation: Calculation) {
   return { whole: taken, toTen, rest }
 }
 
-/** « Découpe maligne » : trois premières parts possibles, dont celle qui mène à 10. */
+/**
+ * « Découpe maligne » : trois premières parts possibles, dont celle qui mène à 10. Chercher ce qui
+ * manque ne coupe aucun nombre.
+ */
 export function splitChoices(calculation: Calculation, random: Random): number[] | undefined {
+  if (strategyOf(calculation) === 'missingPart') return undefined
   const { whole, toTen } = splitParts(calculation)
   if (whole < SMALLEST_TO_SPLIT) return undefined
   const others = Array.from({ length: whole - 1 }, (_, i) => i + 1).filter((n) => n !== toTen)

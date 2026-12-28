@@ -3,8 +3,26 @@
     <header>
       <h1 class="visually-hidden">{{ place.title }}</h1>
       <nav class="tabs" aria-label="Destinations">
-        <RouterLink v-for="tab in PLACES" :key="tab.mapPath" :to="tab.mapPath" replace class="tab">
+        <RouterLink
+          v-for="tab in TABS"
+          :key="tab.mapPath"
+          :to="tab.mapPath"
+          replace
+          class="tab"
+          :aria-current="tab.title === place.title ? 'true' : undefined"
+        >
           {{ tab.title }}
+        </RouterLink>
+      </nav>
+      <nav v-if="courses.length" class="courses" aria-label="Parcours">
+        <RouterLink
+          v-for="choice in courses"
+          :key="choice.mapPath"
+          :to="choice.mapPath"
+          replace
+          class="course"
+        >
+          {{ choice.course }}
         </RouterLink>
       </nav>
       <p class="count">{{ summary }}</p>
@@ -46,7 +64,7 @@ import type { Duration } from '../../domain/session/sessionPlan'
 import StarIcon from '../components/StarIcon.vue'
 import StarMap from '../components/StarMap.vue'
 import { takeNotice } from '../notice'
-import { PLACES, type Place } from '../places'
+import { coursesOf, TABS, type Place } from '../places'
 import { useServices } from '../services'
 
 const DURATIONS: readonly Duration[] = [5, 10]
@@ -61,13 +79,14 @@ const { repository } = useServices()
 const { records, duration: savedDuration } = repository.load()
 const unreadable = repository.hasUnreadableData()
 
+const courses = computed(() => coursesOf(props.place))
 const notice = ref(takeNotice())
 watch(
   () => props.place,
   () => (notice.value = undefined),
 )
 
-/** Recalculées au changement d'onglet : l'écran est réutilisé. */
+/** Recalculées au changement d'onglet ou de parcours : l'écran est réutilisé. */
 const stars = computed(() =>
   props.place.destination.calculations.map((c) =>
     starState(records[calculationId(c)] ?? NEW_RECORD),
@@ -92,6 +111,11 @@ function choose(choice: Duration) {
   min-height: 36rem;
 }
 
+/* Le choix du parcours ne doit pas être pris sur la carte : on laisse défiler. */
+.home:has(.courses) {
+  min-height: 40rem;
+}
+
 .tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -113,9 +137,37 @@ function choose(choice: Duration) {
   text-decoration: none;
 }
 
-.tab[aria-current='page'] {
+.tab[aria-current] {
   border-color: var(--comet);
   color: var(--white);
+}
+
+.courses {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+  margin-bottom: 0.5rem;
+}
+
+.course {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.5rem;
+  border: 2px solid var(--dim);
+  border-radius: 0.875rem;
+  color: var(--white);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+
+.course[aria-current='page'] {
+  background: var(--white);
+  color: var(--night);
 }
 
 .count,

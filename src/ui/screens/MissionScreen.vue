@@ -24,14 +24,14 @@
       @next="next"
     />
     <component
-      :is="step.calculation.operator === 'add' ? UnderstandStep : TakeAwayStep"
+      :is="UNDERSTAND[strategyOf(step.calculation)]"
       v-else-if="step.kind === 'understand'"
       :key="`understand-${turn}`"
       :calculation="step.calculation"
       @next="next"
     />
     <component
-      :is="step.calculation.operator === 'add' ? SplitStep : TakeAwaySplitStep"
+      :is="strategyOf(step.calculation) === 'makeTen' ? SplitStep : TakeAwaySplitStep"
       v-else-if="step.kind === 'split'"
       :key="`split-${turn}`"
       :step="step"
@@ -47,7 +47,13 @@
       @next="next"
     />
     <HelpStep
-      v-else-if="step.kind === 'help' && step.calculation.operator === 'add'"
+      v-else-if="step.kind === 'help' && strategyOf(step.calculation) === 'makeTen'"
+      :calculation="step.calculation"
+      :format="step.format"
+      @retry="retry"
+    />
+    <MissingPartHelpStep
+      v-else-if="step.kind === 'help' && strategyOf(step.calculation) === 'missingPart'"
       :calculation="step.calculation"
       :format="step.format"
       @retry="retry"
@@ -65,7 +71,10 @@
 import { computed, ref, shallowRef } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Mission, type Step } from '../../application/Mission'
+import { strategyOf } from '../../domain/calculation/strategy'
 import HelpStep from '../components/HelpStep.vue'
+import MissingPartHelpStep from '../components/MissingPartHelpStep.vue'
+import MissingPartStep from '../components/MissingPartStep.vue'
 import MissionDone from '../components/MissionDone.vue'
 import PlacementStep from '../components/PlacementStep.vue'
 import PractiseStep from '../components/PractiseStep.vue'
@@ -77,6 +86,12 @@ import TensStep from '../components/TensStep.vue'
 import UnderstandStep from '../components/UnderstandStep.vue'
 import type { Place } from '../places'
 import { useServices } from '../services'
+
+const UNDERSTAND = {
+  makeTen: UnderstandStep,
+  downToTen: TakeAwayStep,
+  missingPart: MissingPartStep,
+}
 
 const props = defineProps<{ place: Place }>()
 const mission = new Mission(useServices(), props.place.destination)

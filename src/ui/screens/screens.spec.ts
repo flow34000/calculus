@@ -139,7 +139,7 @@ describe('test de départ de la soustraction', () => {
 /** Le calcul tel qu'il se réécrit pendant qu'on retire les jetons. */
 const rewriting = (app: VueWrapper) => app.find('.card .result').text()
 
-const current = (app: VueWrapper) => app.find('[aria-current="page"]').text()
+const current = (app: VueWrapper) => app.find('.tab[aria-current]').text()
 
 describe('« Retour sur Terre »', () => {
   const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
@@ -154,12 +154,17 @@ describe('« Retour sur Terre »', () => {
     await press(app, 'Retour sur Terre')
 
     expect(current(app)).toBe('Retour sur Terre')
-    expect(app.text()).toContain('3 étoiles allumées sur 36')
-    const known = stars(app).flatMap((star, i) =>
-      star.attributes('data-star') === 'known' ? [i] : [],
-    )
-    // Le petit terme retiré d’abord (20 étoiles), puis le grand.
-    expect(known).toEqual([0, 19, 20])
+    expect(app.text()).toContain('2 étoiles allumées sur 20')
+    const known = () =>
+      stars(app).flatMap((star, i) => (star.attributes('data-star') === 'known' ? [i] : []))
+    // 11 − 2 ouvre le parcours ; le double 18 − 9 le termine.
+    expect(known()).toEqual([0, 19])
+
+    await press(app, 'Trouver ce qui manque')
+
+    expect(current(app)).toBe('Retour sur Terre')
+    expect(app.text()).toContain('1 étoile allumée sur 16')
+    expect(known()).toEqual([0])
   })
 
   it('le trajet va de la Terre vers la Lune à l’aller, et en sens inverse au retour', async () => {
@@ -256,7 +261,12 @@ describe('découpe maligne de soustraction', () => {
       '13−6': started,
       '12−6': started,
     }
-    const services = fakeServices({ duration: 5, tested: true, subtractionTested: true, records })
+    const services = fakeServices({
+      ...EMPTY_PROGRESS,
+      tested: true,
+      subtractionTested: true,
+      records,
+    })
     const app = await openApp(services, '/terre/mission')
     services.clock.set(1)
     await findPair(app)
@@ -290,7 +300,7 @@ describe('« Retour sur Terre » avec une addition mêlée', () => {
     // Sous un quart : l’addition réussie est tirée.
     const services = {
       ...fakeServices({
-        duration: 5,
+        ...EMPTY_PROGRESS,
         tested: true,
         subtractionTested: true,
         records: { '9+2': almost },
@@ -312,6 +322,76 @@ describe('« Retour sur Terre » avec une addition mêlée', () => {
     await press(app, 'Voir ma carte')
     await press(app, 'Cap sur la Lune')
     expect(app.findAll('[data-star="known"]')).toHaveLength(1)
+  })
+})
+
+describe('« Trouver ce qui manque »', () => {
+  const ready = () => fakeServices({ ...EMPTY_PROGRESS, tested: true, missingPartTested: true })
+
+  it('une mission : ajouter les jetons, répondre à trou, revoir, retrouver sa carte', async () => {
+    const services = ready()
+    const app = await openApp(services)
+    await press(app, 'Retour sur Terre')
+    await press(app, 'Trouver ce qui manque')
+    await press(app, 'Décoller')
+
+    services.clock.set(1)
+    await findPair(app)
+    await press(app, 'Continuer')
+    expect(app.text()).toContain('Trouve ce qui manque')
+    const [total, known] = shownSubtraction(app)
+    expect(rewriting(app)).toBe(`${known} + ? = ${total}`)
+    for (let token = 1; token <= total - known; token++) await press(app, 'Ajouter un jeton')
+    expect(app.text()).toContain(
+      `Il manquait ${10 - known} + ${total - 10}, donc ${total - known}.`,
+    )
+    expect(rewriting(app)).toBe(`${total} − ${known} = ${total - known}`)
+    expect(app.text()).not.toContain('Ajouter un jeton')
+
+    services.clock.set(3)
+    await press(app, 'Continuer')
+    const [left, right] = shownSubtraction(app)
+    await answer(app, left - right)
+    await press(app, 'Suivant')
+
+    const gap = /(\d)\s*\+\s*\?\s*=\s*(\d+)/.exec(app.find('.equation').text())!
+    const [shown, sum] = [Number(gap[1]), Number(gap[2])]
+    await answer(app, 1)
+    await press(app, 'Montre-moi')
+    expect(app.find('.equation').text()).toBe(`${shown} + ? = ${sum}`)
+    expect(app.text()).toContain(`De ${shown} à 10, il manque ${10 - shown}.`)
+    expect(app.text()).toContain(`Donc ${sum} − ${shown} = ${sum - shown}.`)
+    await press(app, 'Je le refais')
+    await answer(app, sum - shown)
+    expect(app.text()).toContain(`Oui, c’est ${sum - shown}`)
+
+    services.clock.set(5)
+    await press(app, 'Suivant')
+    await press(app, 'Voir ma carte')
+    expect(current(app)).toBe('Retour sur Terre')
+    expect(app.text()).toContain('sur 16')
+    expect(app.findAll('[data-star="warm"]')).toHaveLength(1)
+  })
+
+  it('les trois cartes remplissent la même hauteur et le même bord', async () => {
+    const app = await openApp(ready(), '/terre')
+    const box = () => {
+      const stars = app.findAll('[data-star]')
+      const at = (name: 'x' | 'y') => stars.map((star) => Number(star.attributes(name)))
+      return [
+        Math.min(...at('x')),
+        Math.max(...at('x')),
+        Math.min(...at('y')),
+        Math.max(...at('y')),
+      ]
+    }
+    const twenty = box()
+
+    await press(app, 'Trouver ce qui manque')
+
+    expect(box()).toEqual(twenty)
+    await press(app, 'Cap sur la Lune')
+    expect(box()).toEqual(twenty.map((value, i) => (i < 2 ? value : expect.any(Number))))
   })
 })
 
@@ -348,7 +428,8 @@ describe('espace adulte', () => {
     duration: 10 as const,
     tested: true,
     subtractionTested: true,
-    records: { '9+2': lit, '9+3': lit, '11−2': lit },
+    missingPartTested: true,
+    records: { '9+2': lit, '9+3': lit, '11−2': lit, '12−9': lit },
   }
   const fileOf = (content: object) =>
     JSON.stringify({ app: 'calculus', version: 1, exportedOn: '2026-12-20', ...content })
@@ -383,7 +464,7 @@ describe('espace adulte', () => {
     await chooseFile(app, fileOf(elsewhere))
 
     expect(app.text()).toContain('Sur cet appareil : 1 sur la Lune, 0 sur Terre')
-    expect(app.text()).toContain('Dans le fichier du 20/12/2026 : 2 sur la Lune, 1 sur Terre')
+    expect(app.text()).toContain('Dans le fichier du 20/12/2026 : 2 sur la Lune, 2 sur Terre')
     expect(services.repository.load()).toEqual(onDevice)
 
     await press(app, 'Remplacer')

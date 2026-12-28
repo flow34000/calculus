@@ -14,12 +14,15 @@ connexion.
 <table>
   <tr>
     <td align="center"><img src="docs/captures/carte-addition.png" width="240" alt="Carte « Cap sur la Lune » : 36 étoiles de la Terre à la Lune, 9 allumées"><br>La carte des additions</td>
-    <td align="center"><img src="docs/captures/carte-soustraction.png" width="240" alt="Carte « Retour sur Terre » : 36 étoiles de la Lune à la Terre, 4 allumées"><br>La carte des soustractions</td>
+    <td align="center"><img src="docs/captures/carte-soustraction.png" width="240" alt="Carte « Retour sur Terre », parcours « Redescendre à 10 » : 20 étoiles de la Lune à la Terre, 4 allumées"><br>La carte des soustractions</td>
     <td align="center"><img src="docs/captures/chasse-aux-dizaines.png" width="240" alt="Chasse aux dizaines : toucher les deux nombres qui font 10 parmi 9, 5 et 5"><br>Voir : la chasse aux dizaines</td>
   </tr>
   <tr>
     <td align="center"><img src="docs/captures/retirer-les-jetons.png" width="240" alt="Calcul 11 − 4 : un jeton retiré, le calcul devient 10 − 3"><br>Comprendre : retirer les jetons</td>
     <td align="center"><img src="docs/captures/decoupe-maligne.png" width="240" alt="Calcul 13 − 5 coupé en 13 − 3 − 2, soit 10 − 2 = 8"><br>Comprendre : la découpe maligne</td>
+    <td align="center"><img src="docs/captures/trouver-ce-qui-manque.png" width="240" alt="Calcul 12 − 8 : la fusée complétée à 10 puis deux jetons dehors, il manquait 4"><br>Comprendre : trouver ce qui manque</td>
+  </tr>
+  <tr>
     <td align="center"><img src="docs/captures/espace-adulte.png" width="240" alt="Espace adulte : exporter, importer et réinitialiser la progression"><br>L'Espace adulte</td>
   </tr>
 </table>
@@ -30,33 +33,36 @@ Les étoiles des captures viennent d'une progression fictive.
 
 ### Deux destinations
 
-| Destination      | Contenu                                        | Stratégie enseignée                                  |
-| ---------------- | ---------------------------------------------- | ---------------------------------------------------- |
-| Cap sur la Lune  | 36 additions qui passent la dizaine            | Compléter à 10 : 8 + 5 = 8 + 2 + 3                   |
-| Retour sur Terre | les 36 soustractions inverses, 11 − 2 à 18 − 9 | Redescendre à 10 (« Make 10 ») : 13 − 5 = 13 − 3 − 2 |
+| Destination      | Parcours              | Contenu                                   | Stratégie enseignée                               |
+| ---------------- | --------------------- | ----------------------------------------- | ------------------------------------------------- |
+| Cap sur la Lune  |                       | 36 additions qui passent la dizaine       | Compléter à 10 : 8 + 5 = 8 + 2 + 3                |
+| Retour sur Terre | Redescendre à 10      | les 20 soustractions où l'on retire peu   | « Make 10 » : 13 − 5 = 13 − 3 − 2                 |
+| Retour sur Terre | Trouver ce qui manque | les 16 où l'on retire plus qu'il ne reste | « Missing Part » : de 9 à 12, il manque 1 + 2 = 3 |
 
-Les deux sont ouvertes dès le début. Chacune a sa carte, son compteur d'étoiles et son test de
+Tout est ouvert dès le début. Chaque parcours a sa carte, son compteur d'étoiles et son test de
 départ.
 
 ### Une mission de 5 ou 10 minutes
 
-À la première mission d'une destination, un **test de départ** pose 10 calculs, avec la réponse
+À la première mission d'un parcours, un **test de départ** pose 10 calculs, avec la réponse
 « Je ne sais pas encore ». Une réponse compte si elle est juste en 8 secondes au plus pour une
 addition, 12 pour une soustraction, sans chronomètre à l'écran.
 
 La mission enchaîne ensuite quatre étapes. La question en cours se termine toujours.
 
-| Étape             | 10 min | 5 min | Ce que fait l'enfant                                                              |
-| ----------------- | ------ | ----- | --------------------------------------------------------------------------------- |
-| 1. Voir           | 2 min  | 1 min | Chasse aux dizaines : trouver les deux nombres qui font 10, puis le total         |
-| 2. Comprendre     | 4 min  | 2 min | Remplir la fusée ou retirer ses jetons, en alternance avec la « découpe maligne » |
-| 3. S'exercer      | 3 min  | 90 s  | Répondre au pavé numérique                                                        |
-| 4. Faire le point |        |       | Voir les étoiles allumées et les calculs qui chauffent                            |
+| Étape             | 10 min | 5 min | Ce que fait l'enfant                                                                                                                                         |
+| ----------------- | ------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1. Voir           | 2 min  | 1 min | Chasse aux dizaines : trouver les deux nombres qui font 10, puis le total                                                                                    |
+| 2. Comprendre     | 4 min  | 2 min | Remplir la fusée ou retirer ses jetons, en alternance avec la « découpe maligne » ; pour trouver ce qui manque, ajouter des jetons jusqu'au nombre de départ |
+| 3. S'exercer      | 3 min  | 90 s  | Répondre au pavé numérique                                                                                                                                   |
+| 4. Faire le point |        |       | Voir les étoiles allumées et les calculs qui chauffent                                                                                                       |
 
 Pendant l'entraînement :
 
-- une addition se pose aussi à trou (« 8 + ? = 13 ») ;
-- en soustraction, environ une question sur quatre reprend une addition déjà réussie ;
+- sur la Lune, une addition se pose aussi à trou (« 8 + ? = 13 ») ;
+- dans « Trouver ce qui manque », la soustraction se pose aussi « 9 + ? = 12 » ;
+- en soustraction, environ une question sur quatre reprend une addition déjà réussie, posée avec son
+  résultat à trouver ;
 - « Je veux voir la fusée » affiche la stratégie avant de répondre ; après une erreur,
   l'enfant la regarde puis refait le calcul. Une réponse donnée après l'aide ne compte pas ;
 - en soustraction, l'aide rappelle l'addition liée (5 + 8 = 13).
@@ -85,12 +91,7 @@ chaque retour au premier plan, puis l'applique depuis la carte, sans couper une 
 
 Ces évolutions n'ont pas de calendrier.
 
-**Décidées** (voir l'[ADR 0002](docs/adr/0002-soustraction.md)), une à la fois :
-
-- la stratégie « From 10 » : 13 − 5 = (10 − 5) + 3 ;
-- puis « Missing Part », de 5 à 13, avec le format « 5 + ? = 13 ».
-
-**Envisagées**, à préciser :
+Envisagées, à préciser :
 
 - une image flash de la boîte de dix à l'étape « Voir » ;
 - les presque doubles : 6 + 7 = 6 + 6 + 1 ;
