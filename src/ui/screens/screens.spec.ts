@@ -173,6 +173,27 @@ describe('« Retour sur Terre »', () => {
     expect(rise()).toBeGreaterThan(0)
   })
 
+  it('toucher un jeton une fois le calcul fini, ou trop tôt, ne retire rien', async () => {
+    const services = fakeServices({ ...EMPTY_PROGRESS, tested: true, subtractionTested: true })
+    services.clock.set(0)
+    const app = await openApp(services, '/terre/mission')
+    services.clock.set(1)
+    await findPair(app)
+    await press(app, 'Continuer')
+    const touchRocketToken = () => app.find('.rocket .cell').trigger('click')
+
+    // Tant qu’il reste des jetons dehors, ceux de la fusée ne se retirent pas.
+    await touchRocketToken()
+    expect(rewriting(app)).toBe('14 − 5 = ?')
+
+    for (let i = 0; i < 4; i++) await press(app, 'Retirer un jeton dehors')
+    await press(app, 'Retirer un jeton de la fusée')
+    await touchRocketToken()
+
+    expect(rewriting(app)).toBe('14 − 5 = 10 − 1 = 9')
+    await press(app, 'Continuer')
+  })
+
   it('une mission : retirer les jetons, se tromper, revoir, réussir, retrouver la carte', async () => {
     const services = fakeServices({ ...EMPTY_PROGRESS, subtractionTested: true })
     const app = await openApp(services)
