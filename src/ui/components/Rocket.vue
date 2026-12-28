@@ -20,7 +20,7 @@
         class="cell"
         :type="interactive ? 'button' : undefined"
         :aria-label="interactive ? cellLabel(cell) : undefined"
-        @click="cell === takeable && $emit('take', index)"
+        @click="interactive && cell === takeable && $emit('take', index)"
       >
         <Token v-if="cell" :color="cell" class="token" />
       </component>
