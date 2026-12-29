@@ -11,6 +11,8 @@ async function answer(page: Page, value: number) {
 test('test de départ puis mission jusqu’au bout, progression gardée', async ({ page }) => {
   await page.clock.install()
   await page.goto('./')
+  await page.getByRole('link', { name: 'Cap sur la Lune' }).click()
+  await page.getByRole('link', { name: 'Compléter à 10' }).click()
   await page.getByRole('link', { name: 'Décoller' }).click()
 
   for (let question = 1; question <= 10; question++) {
@@ -45,4 +47,11 @@ test('test de départ puis mission jusqu’au bout, progression gardée', async 
   await page.getByRole('link', { name: 'Voir ma carte' }).click()
   await page.reload()
   await expect(page.locator('[data-star="warm"]')).toHaveCount(1)
+
+  // La mission terminée ne reste pas dans l'historique : retour au monde, puis à l'accueil.
+  const heading = page.getByRole('heading', { level: 1 })
+  await page.goBack()
+  await expect(heading).toHaveText('Cap sur la Lune')
+  await page.goBack()
+  await expect(heading).toHaveText('Où partons-nous ?')
 })

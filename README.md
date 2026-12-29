@@ -13,9 +13,9 @@ connexion.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/captures/carte-addition.png" width="240" alt="Carte « Cap sur la Lune » : 36 étoiles de la Terre à la Lune, 9 allumées"><br>La carte des additions</td>
-    <td align="center"><img src="docs/captures/carte-soustraction.png" width="240" alt="Carte « Retour sur Terre », parcours « Redescendre à 10 » : 20 étoiles de la Lune à la Terre, 4 allumées"><br>La carte des soustractions</td>
-    <td align="center"><img src="docs/captures/chasse-aux-dizaines.png" width="240" alt="Chasse aux dizaines : toucher les deux nombres qui font 10 parmi 9, 5 et 5"><br>Voir : la chasse aux dizaines</td>
+    <td align="center"><img src="docs/captures/accueil.png" width="240" alt="Accueil « Où partons-nous ? » : les tuiles « Cap sur la Lune » et « Retour sur Terre » avec leurs étoiles, et « Reprendre »"><br>L'accueil</td>
+    <td align="center"><img src="docs/captures/carte-addition.png" width="240" alt="Carte « Compléter à 10 » : 36 étoiles de la Terre à la Lune, 9 allumées"><br>La carte des additions</td>
+    <td align="center"><img src="docs/captures/carte-soustraction.png" width="240" alt="Carte « Redescendre à 10 » : 20 étoiles de la Lune à la Terre, 4 allumées"><br>La carte d'un parcours de soustraction</td>
   </tr>
   <tr>
     <td align="center"><img src="docs/captures/retirer-les-jetons.png" width="240" alt="Calcul 11 − 4 : un jeton retiré, le calcul devient 10 − 3"><br>Comprendre : retirer les jetons</td>
@@ -23,6 +23,7 @@ connexion.
     <td align="center"><img src="docs/captures/trouver-ce-qui-manque.png" width="240" alt="Calcul 12 − 8 : la fusée complétée à 10 puis deux jetons dehors, il manquait 4"><br>Comprendre : trouver ce qui manque</td>
   </tr>
   <tr>
+    <td align="center"><img src="docs/captures/chasse-aux-dizaines.png" width="240" alt="Chasse aux dizaines : toucher les deux nombres qui font 10 parmi 9, 5 et 5"><br>Voir : la chasse aux dizaines</td>
     <td align="center"><img src="docs/captures/espace-adulte.png" width="240" alt="Espace adulte : exporter, importer et réinitialiser la progression"><br>L'Espace adulte</td>
   </tr>
 </table>
@@ -31,16 +32,23 @@ Les étoiles des captures viennent d'une progression fictive.
 
 ## Fonctionnalités disponibles
 
-### Deux destinations
+### Deux mondes et leurs parcours
 
-| Destination      | Parcours              | Contenu                                   | Stratégie enseignée                               |
+| Monde            | Parcours              | Contenu                                   | Stratégie enseignée                               |
 | ---------------- | --------------------- | ----------------------------------------- | ------------------------------------------------- |
-| Cap sur la Lune  |                       | 36 additions qui passent la dizaine       | Compléter à 10 : 8 + 5 = 8 + 2 + 3                |
+| Cap sur la Lune  | Compléter à 10        | 36 additions qui passent la dizaine       | Compléter à 10 : 8 + 5 = 8 + 2 + 3                |
 | Retour sur Terre | Redescendre à 10      | les 20 soustractions où l'on retire peu   | « Make 10 » : 13 − 5 = 13 − 3 − 2                 |
 | Retour sur Terre | Trouver ce qui manque | les 16 où l'on retire plus qu'il ne reste | « Missing Part » : de 9 à 12, il manque 1 + 2 = 3 |
 
 Tout est ouvert dès le début. Chaque parcours a sa carte, son compteur d'étoiles et son test de
 départ.
+
+### La navigation
+
+L'accueil montre une tuile par monde, avec ses étoiles allumées. Un monde montre ses parcours, et un
+parcours sa carte, la durée et « Décoller ». Le bouton retour d'Android remonte d'un niveau.
+
+Après une première mission, « Reprendre » ouvre depuis l'accueil la carte du dernier parcours joué.
 
 ### Une mission de 5 ou 10 minutes
 
@@ -78,14 +86,15 @@ et évite de reposer deux fois de suite les mêmes nombres.
 
 ### L'Espace adulte
 
-Sous la carte, il permet d'exporter la progression dans un fichier, de l'importer (sur un autre
+Depuis l'accueil, il permet d'exporter la progression dans un fichier, de l'importer (sur un autre
 appareil, par exemple) et de la réinitialiser, avec confirmation avant tout remplacement ou
 effacement. Le téléchargement du fichier reste à vérifier sur iPhone et iPad.
 
 ### Installation et mises à jour
 
 L'application s'installe depuis le navigateur. Elle cherche une nouvelle version à l'ouverture et à
-chaque retour au premier plan, puis l'applique depuis la carte, sans couper une mission.
+chaque retour au premier plan, puis l'applique depuis l'accueil, un monde ou une carte, sans couper
+une mission.
 
 ## À venir
 
@@ -103,7 +112,7 @@ Envisagées, à préciser :
 ## Maquettes
 
 Les maquettes de départ, antérieures à la soustraction et à l'Espace adulte. L'application s'en
-écarte, notamment sur la carte.
+écarte, notamment sur la carte et la navigation.
 
 <table>
   <tr>

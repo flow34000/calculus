@@ -14,12 +14,11 @@
     </ul>
   </section>
   <p class="note">La comète t’attend pour la prochaine mission.</p>
-  <RouterLink :to="map" replace class="primary home">Voir ma carte</RouterLink>
+  <UpLink :to="map" class="primary">Voir ma carte</UpLink>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
 import {
   calculationId,
   resultOf,
@@ -27,6 +26,7 @@ import {
   type Calculation,
 } from '../../domain/calculation/Calculation'
 import StarIcon from './StarIcon.vue'
+import UpLink from './UpLink.vue'
 
 const props = defineProps<{
   lit: readonly Calculation[]

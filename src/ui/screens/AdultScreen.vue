@@ -1,13 +1,8 @@
 <template>
   <main class="screen screen--night adult">
-    <header class="header">
-      <RouterLink to="/" replace class="back" aria-label="Revenir à la carte">
-        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M15 5l-7 7 7 7" />
-        </svg>
-      </RouterLink>
+    <ScreenHeader to="/" label="Revenir à l’accueil">
       <h1>Espace adulte</h1>
-    </header>
+    </ScreenHeader>
 
     <template v-if="!pending">
       <p>
@@ -56,13 +51,16 @@
 
 <script setup lang="ts">
 import { nextTick, ref, shallowRef, useTemplateRef } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import type { Progress } from '../../application/ports'
 import { readBackup, writeBackup, type Backup } from '../../application/progressFormat'
-import { calculationId } from '../../domain/calculation/Calculation'
-import { COURSES, WORLDS, type WorldId } from '../../domain/course/catalogue'
+import { WORLDS } from '../../domain/course/catalogue'
+import { countLit } from '../../domain/mastery/countLit'
+import ScreenHeader from '../components/ScreenHeader.vue'
 import { downloadFile } from '../download'
+import { goUp } from '../navigation'
 import { leaveNotice } from '../notice'
+import { WORLD_PLACES } from '../places'
 import { useServices } from '../services'
 
 /** Ce qui attend une confirmation. */
@@ -112,18 +110,15 @@ function confirm() {
     repository.reset()
     leaveNotice('Progression effacée')
   }
-  void router.replace('/')
+  goUp(router, '/')
 }
 
 /** Les étoiles allumées de chaque monde, tous ses parcours réunis. */
 function litStars({ records }: Progress): string {
-  const litIn = (world: WorldId) =>
-    COURSES.filter((course) => course.world === world)
-      .flatMap((course) => course.calculations)
-      .filter((c) => records[calculationId(c)]?.lit).length
-  return (Object.keys(WORLDS) as WorldId[])
-    .map((world) => `${litIn(world)} ${WORLDS[world].place}`)
-    .join(', ')
+  return WORLD_PLACES.map(({ id, places }) => {
+    const calculations = places.flatMap((place) => place.course.calculations)
+    return `${countLit(calculations, records)} ${WORLDS[id].place}`
+  }).join(', ')
 }
 
 function datedFrom({ exportedOn }: Backup): string {
@@ -132,37 +127,12 @@ function datedFrom({ exportedOn }: Backup): string {
 </script>
 
 <style scoped>
-.header {
-  display: flex;
-  gap: 0.75rem;
-  align-items: center;
-}
-
 h1 {
   font-size: 1.4rem;
 }
 
 h2 {
   font-size: 1.2rem;
-}
-
-.back {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: 50%;
-  background: var(--white);
-}
-
-.back path {
-  fill: none;
-  stroke: var(--night);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .confirm {

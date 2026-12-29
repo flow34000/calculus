@@ -24,6 +24,33 @@ async function press(app: VueWrapper, name: string) {
   await flushPromises()
 }
 
+/** Les noms des tuiles affichées : des mondes sur l’accueil, des parcours dans un monde. */
+const tiles = (app: VueWrapper) => app.findAll('.tile-name').map((name) => name.text())
+
+/** Touche la tuile d’un monde ou d’un parcours. */
+async function open(app: VueWrapper, ...names: string[]) {
+  for (const name of names) {
+    const tile = app.findAll('.tile').find((t) => t.find('.tile-name').text() === name)
+    if (!tile) throw new Error(`Tuile introuvable : ${name}`)
+    await tile.trigger('click', { button: 0 })
+    await flushPromises()
+  }
+}
+
+const title = (app: VueWrapper) => app.find('h1').text()
+
+/** Le bouton retour d’Android. */
+async function androidBack(app: VueWrapper) {
+  app.vm.$router.back()
+  await flushPromises()
+}
+
+/** De la carte d’un parcours jusqu’à l’accueil, par les boutons de retour. */
+async function goHome(app: VueWrapper) {
+  await press(app, 'Revenir aux parcours')
+  await press(app, 'Revenir à l’accueil')
+}
+
 async function answer(app: VueWrapper, value: number) {
   // Les touches du pavé, à ne pas confondre avec les nombres de la chasse aux dizaines.
   for (const digit of String(value)) {
@@ -64,6 +91,7 @@ describe('écrans', () => {
     const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
     const app = await openApp(
       fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['addition'], records: { '9+2': lit } }),
+      '/lune/completer',
     )
 
     expect(app.text()).toContain('1 étoile allumée sur 36')
@@ -71,7 +99,7 @@ describe('écrans', () => {
   })
 
   it('la première fois, un test de départ de 10 questions', async () => {
-    const app = await openApp()
+    const app = await openApp(fakeServices(), '/lune/completer')
     await press(app, 'Décoller')
 
     for (let question = 1; question <= 10; question++) {
@@ -84,7 +112,7 @@ describe('écrans', () => {
 
   it('une mission complète : chercher, comprendre, se tromper, revoir, réussir, terminer', async () => {
     const services = fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['addition'] })
-    const app = await openApp(services)
+    const app = await openApp(services, '/lune/completer')
     await press(app, 'Décoller')
 
     await findPair(app)
@@ -123,7 +151,7 @@ describe('test de départ de la soustraction', () => {
   it('10 soustractions à la première mission « Retour sur Terre », puis la mission', async () => {
     const services = fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['addition'] })
     const app = await openApp(services)
-    await press(app, 'Retour sur Terre')
+    await open(app, 'Retour sur Terre', 'Redescendre à 10')
     await press(app, 'Décoller')
     expect(shownSubtraction(app)).toEqual([11, 2])
 
@@ -139,43 +167,40 @@ describe('test de départ de la soustraction', () => {
 /** Le calcul tel qu'il se réécrit pendant qu'on retire les jetons. */
 const rewriting = (app: VueWrapper) => app.find('.card .result').text()
 
-const current = (app: VueWrapper) => app.find('.tab[aria-current]').text()
-
 describe('« Retour sur Terre »', () => {
   const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
   const stars = (app: VueWrapper) => app.findAll('[data-star]')
 
-  it('l’application s’ouvre sur la Lune, et un onglet montre la carte du retour', async () => {
+  it('chaque parcours du retour a sa carte et ses étoiles', async () => {
     const records = { '11−2': lit, '11−9': lit, '18−9': lit }
     const app = await openApp(
       fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['addition'], records }),
     )
-    expect(current(app)).toBe('Cap sur la Lune')
-    expect(app.text()).toContain('0 étoile allumée sur 36')
+    await open(app, 'Retour sur Terre', 'Redescendre à 10')
 
-    await press(app, 'Retour sur Terre')
-
-    expect(current(app)).toBe('Retour sur Terre')
+    expect(title(app)).toBe('Redescendre à 10')
     expect(app.text()).toContain('2 étoiles allumées sur 20')
     const known = () =>
       stars(app).flatMap((star, i) => (star.attributes('data-star') === 'known' ? [i] : []))
     // 11 − 2 ouvre le parcours ; le double 18 − 9 le termine.
     expect(known()).toEqual([0, 19])
 
-    await press(app, 'Trouver ce qui manque')
+    await press(app, 'Revenir aux parcours')
+    await open(app, 'Trouver ce qui manque')
 
-    expect(current(app)).toBe('Retour sur Terre')
+    expect(title(app)).toBe('Trouver ce qui manque')
     expect(app.text()).toContain('1 étoile allumée sur 16')
     expect(known()).toEqual([0])
   })
 
   it('le trajet va de la Terre vers la Lune à l’aller, et en sens inverse au retour', async () => {
-    const app = await openApp(fakeServices())
+    const app = await openApp(fakeServices(), '/lune/completer')
     const rise = () =>
       Number(stars(app).at(-1)!.attributes('y')) - Number(stars(app)[0]!.attributes('y'))
     expect(rise()).toBeLessThan(0)
 
-    await press(app, 'Retour sur Terre')
+    await goHome(app)
+    await open(app, 'Retour sur Terre', 'Redescendre à 10')
 
     expect(rise()).toBeGreaterThan(0)
   })
@@ -183,7 +208,7 @@ describe('« Retour sur Terre »', () => {
   it('toucher un jeton une fois le calcul fini, ou trop tôt, ne retire rien', async () => {
     const services = fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['addition', 'subtraction'] })
     services.clock.set(0)
-    const app = await openApp(services, '/terre/mission')
+    const app = await openApp(services, '/terre/redescendre/mission')
     services.clock.set(1)
     await findPair(app)
     await press(app, 'Continuer')
@@ -204,7 +229,7 @@ describe('« Retour sur Terre »', () => {
   it('une mission : retirer les jetons, se tromper, revoir, réussir, retrouver la carte', async () => {
     const services = fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['subtraction'] })
     const app = await openApp(services)
-    await press(app, 'Retour sur Terre')
+    await open(app, 'Retour sur Terre', 'Redescendre à 10')
     await press(app, 'Décoller')
     expect(app.text()).toContain('Chasse aux dizaines')
 
@@ -244,9 +269,10 @@ describe('« Retour sur Terre »', () => {
     expect(app.text()).toContain(`${nextLeft} − ${nextRight}`)
 
     await press(app, 'Voir ma carte')
-    expect(current(app)).toBe('Retour sur Terre')
+    expect(title(app)).toBe('Redescendre à 10')
     expect(app.findAll('[data-star="warm"]')).toHaveLength(1)
-    await press(app, 'Cap sur la Lune')
+    await goHome(app)
+    await open(app, 'Cap sur la Lune', 'Compléter à 10')
     expect(app.findAll('[data-star="warm"]')).toHaveLength(0)
   })
 })
@@ -268,7 +294,7 @@ describe('découpe maligne de soustraction', () => {
       testedCourses: ['addition', 'subtraction'],
       records,
     })
-    const app = await openApp(services, '/terre/mission')
+    const app = await openApp(services, '/terre/redescendre/mission')
     services.clock.set(1)
     await findPair(app)
     await press(app, 'Continuer')
@@ -307,7 +333,7 @@ describe('« Retour sur Terre » avec une addition mêlée', () => {
       }),
       random: () => 0.2,
     }
-    const app = await openApp(services, '/terre/mission')
+    const app = await openApp(services, '/terre/redescendre/mission')
     await findPair(app)
     services.clock.set(3)
     await press(app, 'Continuer')
@@ -320,7 +346,8 @@ describe('« Retour sur Terre » avec une addition mêlée', () => {
     expect(app.text()).toContain('9 + 2 = 11')
 
     await press(app, 'Voir ma carte')
-    await press(app, 'Cap sur la Lune')
+    await goHome(app)
+    await open(app, 'Cap sur la Lune', 'Compléter à 10')
     expect(app.findAll('[data-star="known"]')).toHaveLength(1)
   })
 })
@@ -332,8 +359,7 @@ describe('« Trouver ce qui manque »', () => {
   it('une mission : ajouter les jetons, répondre à trou, revoir, retrouver sa carte', async () => {
     const services = ready()
     const app = await openApp(services)
-    await press(app, 'Retour sur Terre')
-    await press(app, 'Trouver ce qui manque')
+    await open(app, 'Retour sur Terre', 'Trouver ce qui manque')
     await press(app, 'Décoller')
 
     services.clock.set(1)
@@ -369,13 +395,13 @@ describe('« Trouver ce qui manque »', () => {
     services.clock.set(5)
     await press(app, 'Suivant')
     await press(app, 'Voir ma carte')
-    expect(current(app)).toBe('Retour sur Terre')
+    expect(title(app)).toBe('Trouver ce qui manque')
     expect(app.text()).toContain('sur 16')
     expect(app.findAll('[data-star="warm"]')).toHaveLength(1)
   })
 
   it('les trois cartes remplissent la même hauteur et le même bord', async () => {
-    const app = await openApp(ready(), '/terre')
+    const app = await openApp(ready(), '/terre/redescendre')
     const box = () => {
       const stars = app.findAll('[data-star]')
       const at = (name: 'x' | 'y') => stars.map((star) => Number(star.attributes(name)))
@@ -388,11 +414,94 @@ describe('« Trouver ce qui manque »', () => {
     }
     const twenty = box()
 
-    await press(app, 'Trouver ce qui manque')
+    await press(app, 'Revenir aux parcours')
+    await open(app, 'Trouver ce qui manque')
 
     expect(box()).toEqual(twenty)
-    await press(app, 'Cap sur la Lune')
+    await goHome(app)
+    await open(app, 'Cap sur la Lune', 'Compléter à 10')
     expect(box()).toEqual(twenty.map((value, i) => (i < 2 ? value : expect.any(Number))))
+  })
+})
+
+describe('navigation', () => {
+  const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
+
+  it('s’ouvre sur les mondes, avec leurs étoiles allumées', async () => {
+    const records = { '9+2': lit, '11−2': lit, '12−9': lit }
+    const app = await openApp(fakeServices({ ...EMPTY_PROGRESS, records }))
+
+    expect(title(app)).toBe('Où partons-nous ?')
+    expect(tiles(app)).toEqual(['Cap sur la Lune', 'Retour sur Terre'])
+    expect(app.text()).toContain('1 étoile allumée sur 36')
+    expect(app.text()).toContain('2 étoiles allumées sur 36')
+    expect(app.findAll('[data-star]')).toHaveLength(0)
+  })
+
+  it('un monde montre ses parcours, même s’il n’en a qu’un', async () => {
+    const app = await openApp()
+
+    await open(app, 'Cap sur la Lune')
+    expect(title(app)).toBe('Cap sur la Lune')
+    expect(tiles(app)).toEqual(['Compléter à 10'])
+
+    await press(app, 'Revenir à l’accueil')
+    await open(app, 'Retour sur Terre')
+    expect(tiles(app)).toEqual(['Redescendre à 10', 'Trouver ce qui manque'])
+  })
+
+  it('le retour d’Android remonte de la carte au monde, puis à l’accueil', async () => {
+    const app = await openApp()
+    await open(app, 'Retour sur Terre', 'Trouver ce qui manque')
+
+    await androidBack(app)
+    expect(title(app)).toBe('Retour sur Terre')
+    await androidBack(app)
+    expect(title(app)).toBe('Où partons-nous ?')
+  })
+
+  it('ne propose pas de reprendre avant la première mission', async () => {
+    const app = await openApp()
+
+    expect(app.text()).not.toContain('Reprendre')
+  })
+
+  it('« Reprendre » ouvre la carte du dernier parcours joué, sans lancer la mission', async () => {
+    const app = await openApp(fakeServices({ ...EMPTY_PROGRESS, lastCourse: 'missingPart' }))
+
+    await press(app, 'Reprendre\u00a0: Trouver ce qui manque')
+
+    expect(title(app)).toBe('Trouver ce qui manque')
+    await androidBack(app)
+    expect(title(app)).toBe('Retour sur Terre')
+    await androidBack(app)
+    expect(title(app)).toBe('Où partons-nous ?')
+  })
+
+  it('propose de reprendre après un décollage', async () => {
+    const app = await openApp()
+    await open(app, 'Cap sur la Lune', 'Compléter à 10')
+    await press(app, 'Décoller')
+    await press(app, 'Revenir à la carte')
+    await goHome(app)
+
+    expect(app.text()).toContain('Reprendre\u00a0: Compléter à 10')
+  })
+
+  it('ne garde l’Espace adulte que sur l’accueil', async () => {
+    const app = await openApp()
+    expect(app.text()).toContain('Espace adulte')
+
+    await open(app, 'Cap sur la Lune')
+    expect(app.text()).not.toContain('Espace adulte')
+    await open(app, 'Compléter à 10')
+    expect(app.text()).not.toContain('Espace adulte')
+  })
+
+  it.each(['/inconnu', '/mission'])('ramène à l’accueil depuis %s', async (path) => {
+    const app = await openApp(fakeServices(), path)
+
+    expect(title(app)).toBe('Où partons-nous ?')
   })
 })
 
@@ -462,7 +571,7 @@ describe('espace adulte', () => {
     })
   })
 
-  it('compare les étoiles, remplace la progression et revient à la carte', async () => {
+  it('compare les étoiles, remplace la progression et revient à l’accueil', async () => {
     const { app, services } = await openAdult()
 
     await chooseFile(app, fileOf(elsewhere))
@@ -477,7 +586,8 @@ describe('espace adulte', () => {
     expect(app.text()).toContain('Progression importée')
     expect(app.text()).toContain('2 étoiles allumées sur 36')
 
-    await press(app, 'Retour sur Terre')
+    await open(app, 'Retour sur Terre')
+    await press(app, 'Revenir à l’accueil')
     expect(app.text()).not.toContain('Progression importée')
   })
 
