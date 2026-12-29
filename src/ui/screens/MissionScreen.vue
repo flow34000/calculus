@@ -1,10 +1,15 @@
 <template>
   <main class="screen" :class="step.kind === 'done' ? 'screen--night' : 'screen--day'">
     <ScreenHeader v-if="step.kind !== 'done'" :to="place.mapPath" label="Revenir à la carte">
-      <div v-if="phase" class="progress">
-        <span>{{ phase.name }}, étape {{ phase.rank }} sur 4</span>
+      <div v-if="stage" class="progress">
+        <span>{{ stage.name }}, étape {{ stage.rank }} sur {{ phases.length }}</span>
         <div class="bars" aria-hidden="true">
-          <span v-for="bar in 4" :key="bar" class="bar" :class="{ 'bar--on': bar <= phase.rank }" />
+          <span
+            v-for="bar in phases.length"
+            :key="bar"
+            class="bar"
+            :class="{ 'bar--on': bar <= stage.rank }"
+          />
         </div>
       </div>
     </ScreenHeader>
@@ -16,6 +21,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue'
 import { Mission, type Step } from '../../application/Mission'
+import { phasesOf, type Phase } from '../../domain/session/sessionPlan'
 import { activityOf, type Actions } from '../activities'
 import ScreenHeader from '../components/ScreenHeader.vue'
 import type { Place } from '../places'
@@ -42,16 +48,28 @@ const actions: Actions = {
   next: () => apply(() => mission.next()),
 }
 
-const PHASES = {
+/** Le test de départ n’est pas une étape de la mission. */
+const PHASE_OF_STEP: Record<Step['kind'], Phase | undefined> = {
   placement: undefined,
-  tens: { name: 'Voir', rank: 1 },
-  understand: { name: 'Comprendre', rank: 2 },
-  split: { name: 'Comprendre', rank: 2 },
-  practise: { name: 'S’exercer', rank: 3 },
-  help: { name: 'S’exercer', rank: 3 },
-  done: { name: 'Faire le point', rank: 4 },
-} as const
-const phase = computed(() => PHASES[step.value.kind])
+  tens: 'see',
+  understand: 'understand',
+  split: 'understand',
+  practise: 'practise',
+  help: 'practise',
+  done: 'review',
+}
+const PHASE_NAMES: Record<Phase, string> = {
+  see: 'Voir',
+  understand: 'Comprendre',
+  practise: 'S’exercer',
+  review: 'Faire le point',
+}
+const phases = phasesOf(props.place.course.hasSee)
+/** L’étape de la mission affichée dans l’en-tête. */
+const stage = computed(() => {
+  const current = PHASE_OF_STEP[step.value.kind]
+  return current && { name: PHASE_NAMES[current], rank: phases.indexOf(current) + 1 }
+})
 </script>
 
 <style scoped>
@@ -65,7 +83,8 @@ const phase = computed(() => PHASES[step.value.kind])
 
 .bars {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 5px;
 }
 

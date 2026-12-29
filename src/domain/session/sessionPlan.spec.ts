@@ -5,7 +5,7 @@ const minutes = (value: number) => value * 60_000
 
 describe('déroulé d’une séance', () => {
   it('répartit 10 minutes en 2, 4, 3 et 1', () => {
-    expect([0, 2, 6, 9].map((m) => phaseAt(10, minutes(m)))).toEqual([
+    expect([0, 2, 6, 9].map((m) => phaseAt(10, minutes(m), true))).toEqual([
       'see',
       'understand',
       'practise',
@@ -14,9 +14,29 @@ describe('déroulé d’une séance', () => {
   })
 
   it('divise les durées par deux pour 5 minutes', () => {
-    expect([0, 1, 3, 4.5].map((m) => phaseAt(5, minutes(m)))).toEqual([
+    expect([0, 1, 3, 4.5].map((m) => phaseAt(5, minutes(m), true))).toEqual([
       'see',
       'understand',
+      'practise',
+      'review',
+    ])
+  })
+
+  it('sans « voir », donne son temps à « s’exercer » : 4, 5 et 1 minutes', () => {
+    expect([0, 3.9, 4, 8.9, 9].map((m) => phaseAt(10, minutes(m), false))).toEqual([
+      'understand',
+      'understand',
+      'practise',
+      'practise',
+      'review',
+    ])
+  })
+
+  it('sans « voir », répartit 5 minutes en 2, 2 min 30 et 30 secondes', () => {
+    expect([0, 1.9, 2, 4.4, 4.5].map((m) => phaseAt(5, minutes(m), false))).toEqual([
+      'understand',
+      'understand',
+      'practise',
       'practise',
       'review',
     ])

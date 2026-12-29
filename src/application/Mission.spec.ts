@@ -209,6 +209,18 @@ describe('mission', () => {
     expect(kinds).toEqual(['tens', 'understand', 'practise', 'done'])
   })
 
+  it('sans « voir », commence par comprendre et s’exerce jusqu’à faire le point', () => {
+    const services = tested()
+    const mission = new Mission(services, { ...ADDITION, hasSee: false })
+    const kinds = [mission.step.kind]
+    for (const minute of [2, 4.4, 4.5]) {
+      services.clock.set(minute)
+      mission.next()
+      kinds.push(mission.step.kind)
+    }
+    expect(kinds).toEqual(['understand', 'practise', 'practise', 'done'])
+  })
+
   it('ne pose pas deux fois de suite le même calcul et alterne les formes', () => {
     const { mission } = practising()
     const first = ofKind(mission, 'practise')

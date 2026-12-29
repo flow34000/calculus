@@ -21,6 +21,8 @@ export interface Course {
   readonly calculations: readonly Calculation[]
   /** La manière de décomposer ses calculs qu'il enseigne. */
   readonly strategy: Strategy
+  /** Faux quand sa mission saute « voir ». */
+  readonly hasSee: boolean
   /** Au test de départ, une réponse juste ne compte que dans ce délai. */
   readonly fluentWithinMs: number
   /** Les parcours dont on entretient les calculs en s'exerçant, une fois réussis. */
@@ -43,6 +45,7 @@ export const ADDITION = {
   title: 'Compléter à 10',
   calculations: crossingTenAdditions(),
   strategy: 'makeTen',
+  hasSee: true,
   // Au-delà, on considère qu'elle a compté : la réponse n'est pas encore automatique.
   fluentWithinMs: 8_000,
   revisits: [],
@@ -54,6 +57,7 @@ export const SUBTRACTION = {
   title: 'Redescendre à 10',
   calculations: subtractionsBy('downToTen'),
   strategy: 'downToTen',
+  hasSee: true,
   // Une soustraction demande plus de temps qu'une addition (ADR 0002).
   fluentWithinMs: 12_000,
   revisits: ['addition'],
@@ -65,6 +69,7 @@ export const MISSING_PART = {
   title: 'Trouver ce qui manque',
   calculations: subtractionsBy('missingPart'),
   strategy: 'missingPart',
+  hasSee: true,
   fluentWithinMs: 12_000,
   revisits: ['addition'],
 } as const satisfies Course
