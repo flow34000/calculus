@@ -25,6 +25,5 @@ describe('la moitié de 10 rangées', () => {
   it('refuse un autre calcul', () => {
     expect(() => halfOfTen(multiplication(7, 8))).toThrow(RangeError)
     expect(() => halfOfTen(addition(5, 8))).toThrow(RangeError)
-    expect(() => strategyOf(multiplication(7, 8))).toThrow(RangeError)
   })
 })

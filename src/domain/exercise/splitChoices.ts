@@ -16,7 +16,7 @@ export interface SplitParts {
 
 /**
  * Le nombre que chaque stratégie coupe : le petit terme d'une addition, le nombre à retirer d'une
- * soustraction. Chercher ce qui manque n'en coupe aucun, et la moitié de 10 rangées ne laisse pas
+ * soustraction. Chercher ce qui manque n'en coupe aucun, et un rectangle de jetons ne laisse pas
  * le choix.
  */
 const SPLITS: Record<Strategy, ((calculation: Calculation) => SplitParts) | undefined> = {
@@ -30,6 +30,7 @@ const SPLITS: Record<Strategy, ((calculation: Calculation) => SplitParts) | unde
   },
   missingPart: undefined,
   halfOfTen: undefined,
+  cutRows: undefined,
 }
 
 export function splitParts(calculation: Calculation, strategy: Strategy): SplitParts {

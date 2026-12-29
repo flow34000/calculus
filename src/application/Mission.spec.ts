@@ -12,6 +12,8 @@ import {
   MISSING_PART,
   SUBTRACTION,
   TIMES_FIVE,
+  TIMES_SIX_TO_NINE,
+  TIMES_THREE_FOUR,
   type Course,
 } from '../domain/course/catalogue'
 import { Mission, type Step } from './Mission'
@@ -712,5 +714,61 @@ describe('« Le 5 »', () => {
     mission.retry()
 
     expect(ofKind(mission, 'practise').calculation).toEqual(calculation)
+  })
+})
+
+describe('« 3 et 4 »', () => {
+  it('pose 10 de ses 11 calculs au test de départ, puis passe à « comprendre »', () => {
+    const mission = new Mission(fakeServices(), TIMES_THREE_FOUR)
+    const asked = new Set<string>()
+    while (mission.step.kind === 'placement') {
+      const { calculation, total } = ofKind(mission, 'placement')
+      expect(total).toBe(10)
+      asked.add(calculationId(calculation))
+      mission.answer(resultOf(calculation))
+    }
+
+    expect(asked.size).toBe(10)
+    expect(mission.step.kind).toBe('understand')
+  })
+})
+
+describe('« 6 à 9 »', () => {
+  const touched = { streak: 1, successDays: ['a'], touched: true, lit: false }
+  const failed = { streak: 0, successDays: [], touched: false, lit: false }
+
+  /** Les questions de « s'exercer », avec ces calculs déjà tentés dans les autres parcours. */
+  function asked(records: Progress['records'], count: number) {
+    const services = {
+      ...fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['timesSixToNine'], records }),
+      random: seeded(7),
+    }
+    const mission = new Mission(services, TIMES_SIX_TO_NINE)
+    services.clock.set(2)
+    mission.next()
+    return Array.from({ length: count }, () => {
+      const step = ofKind(mission, 'practise')
+      mission.next()
+      return step
+    })
+  }
+
+  const own = new Set(TIMES_SIX_TO_NINE.calculations.map(calculationId))
+  const revisited = (steps: ReturnType<typeof asked>) =>
+    steps.filter((step) => !own.has(calculationId(step.calculation)))
+
+  it('reprend les calculs réussis de « Le 5 » et de « 3 et 4 », avec leur résultat à trouver', () => {
+    const steps = asked({ '5×7': touched, '3×8': touched, '4×4': failed }, 200)
+
+    const others = revisited(steps)
+    expect(
+      new Set(others.map((s) => `${calculationId(s.calculation)} ${s.strategy} ${s.format}`)),
+    ).toEqual(new Set(['5×7 halfOfTen result', '3×8 cutRows result']))
+    // Ses propres calculs se posent aussi à trou.
+    expect(steps.some((step) => step.format === 'missing')).toBe(true)
+  })
+
+  it('ne pose que ses calculs tant qu’aucun autre n’est réussi', () => {
+    expect(revisited(asked({ '5×7': failed }, 50))).toEqual([])
   })
 })

@@ -82,6 +82,7 @@ const ASKED_WITH_GAP: Record<Strategy, boolean> = {
   downToTen: false,
   missingPart: true,
   halfOfTen: true,
+  cutRows: true,
 }
 const RECENT_SIZE = 4
 /** La part des questions de « s'exercer » données aux calculs d'un autre parcours. */

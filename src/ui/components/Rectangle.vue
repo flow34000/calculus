@@ -9,12 +9,12 @@
       v-for="row in rows"
       :key="row"
       class="row"
-      :class="{ 'row--below': half && row === half + 1 }"
+      :class="{ 'row--below': cutAfter && row === cutAfter + 1 }"
     >
       <Token
         v-for="column in columns"
         :key="column"
-        :color="half && row > half ? 'orange' : 'blue'"
+        :color="cutAfter && row > cutAfter ? 'orange' : 'blue'"
         class="token"
       />
     </div>
@@ -23,27 +23,28 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { rowsOf } from './rectangleLesson'
 import Token from './Token.vue'
 
 const props = defineProps<{
   rows: number
   columns: number
-  /** Coupé en deux moitiés : celle du bas change de couleur et s'écarte. */
-  cut?: boolean
+  /** Coupé sous cette rangée : le morceau du bas change de couleur et s'écarte. */
+  cutAfter?: number | undefined
   /** Arrive en pivotant d'un quart de tour. */
   turned?: boolean
   /** Des jetons plus petits, quand le texte prend de la place. */
   compact?: boolean
 }>()
 
-/** Le nombre de rangées de la moitié du haut, ou 0 quand le rectangle est entier. */
-const half = computed(() => (props.cut ? props.rows / 2 : 0))
-
 const label = computed(() => {
-  const tokens = `de ${props.columns} jetons`
-  return props.cut
-    ? `Deux moitiés de ${half.value} rangées ${tokens}`
-    : `${props.rows} rangées ${tokens}`
+  const { rows, columns, cutAfter: top } = props
+  const tokens = `de ${columns} jetons`
+  if (!top) return `${rowsOf(rows)} ${tokens}`
+  const bottom = rows - top
+  return top === bottom
+    ? `Deux moitiés de ${rowsOf(top)} ${tokens}`
+    : `${rowsOf(top)} et ${rowsOf(bottom)} ${tokens}`
 })
 </script>
 
@@ -66,7 +67,13 @@ const label = computed(() => {
   gap: 4px;
 }
 
-/* La coupe : un espace et un trait entre les deux moitiés. */
+@media (max-height: 600px) {
+  .rectangle--compact {
+    --token: 2dvh;
+  }
+}
+
+/* La coupe : un espace et un trait entre les deux morceaux. */
 .row--below {
   margin-top: 4px;
   padding-top: 6px;

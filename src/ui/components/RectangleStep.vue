@@ -4,19 +4,24 @@
   <SwapHint
     v-if="state !== 'turned'"
     :calculation="calculation"
-    :first="parts.rows"
-    :reason="`on fait ${parts.rows} rangées`"
+    :first="lesson.rows"
+    :reason="`on fait ${lesson.rows} rangées`"
   />
   <Rectangle
     v-if="state === 'turned'"
     key="turned"
-    :rows="parts.columns"
-    :columns="parts.rows"
+    :rows="lesson.columns"
+    :columns="lesson.rows"
     turned
   />
-  <Rectangle v-else :rows="parts.wholeRows" :columns="parts.columns" :cut="state === 'cut'" />
+  <Rectangle
+    v-else
+    :rows="lesson.drawnRows"
+    :columns="lesson.columns"
+    :cut-after="state === 'cut' ? lesson.cutAfter : undefined"
+  />
   <div class="card" aria-live="polite">
-    <span>{{ message }}</span>
+    <span v-for="message in messages" :key="message">{{ message }}</span>
   </div>
   <button v-if="state === 'whole'" key="cut" type="button" class="primary" @click="state = 'cut'">
     Couper
@@ -36,30 +41,32 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { written, type Calculation } from '../../domain/calculation/Calculation'
-import { halfOfTen } from '../../domain/calculation/halfOfTen'
 import Rectangle from './Rectangle.vue'
+import { rectangleLesson } from './rectangleLesson'
 import SwapHint from './SwapHint.vue'
 
 type State = 'whole' | 'cut' | 'turned'
-const TITLES: Record<State, string> = {
-  whole: 'Coupe le rectangle',
-  cut: 'Prends la moitié',
-  turned: 'Le rectangle tourné',
-}
 
 const props = defineProps<{ calculation: Calculation }>()
 defineEmits<{ next: [] }>()
 
-const parts = halfOfTen(props.calculation)
+const lesson = rectangleLesson(props.calculation)
+const TITLES: Record<State, string> = {
+  whole: 'Coupe le rectangle',
+  cut: lesson.afterCutTitle,
+  turned: 'Le rectangle tourné',
+}
 /** Un carré tourné reste le même : on ne le propose pas. */
-const square = parts.rows === parts.columns
+const square = lesson.rows === lesson.columns
 const state = ref<State>('whole')
 
-const message = computed(() => {
-  const { rows, columns, whole, product } = parts
-  if (state.value === 'whole') return `10 rangées de ${columns}, c’est ${whole}.`
-  if (state.value === 'cut') return `${rows} × ${columns} est la moitié de ${whole} : ${product}.`
-  return `${columns} rangées de ${rows} : ${columns} × ${rows} = ${product}, comme ${rows} × ${columns}.`
+const messages = computed(() => {
+  const { rows, columns, product, beforeCut, afterCut } = lesson
+  if (state.value === 'whole') return [beforeCut]
+  if (state.value === 'cut') return afterCut
+  return [
+    `${columns} rangées de ${rows} : ${columns} × ${rows} = ${product}, comme ${rows} × ${columns}.`,
+  ]
 })
 </script>
 

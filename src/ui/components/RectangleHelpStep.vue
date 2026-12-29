@@ -3,14 +3,18 @@
   <p class="equation">{{ question }}</p>
   <SwapHint
     :calculation="calculation"
-    :first="parts.rows"
-    :reason="`on fait ${parts.rows} rangées`"
+    :first="lesson.rows"
+    :reason="`on fait ${lesson.rows} rangées`"
   />
-  <Rectangle :rows="parts.wholeRows" :columns="parts.columns" cut compact />
+  <Rectangle
+    :rows="lesson.drawnRows"
+    :columns="lesson.columns"
+    :cut-after="lesson.cutAfter"
+    compact
+  />
   <div class="card">
-    <p>10 rangées de {{ parts.columns }}, c’est {{ parts.whole }}.</p>
-    <p>{{ parts.rows }} × {{ parts.columns }} est la moitié de {{ parts.whole }}.</p>
-    <p class="result">{{ written(calculation) }} = {{ parts.product }}</p>
+    <p v-for="line in lesson.help" :key="line">{{ line }}</p>
+    <p class="result">{{ written(calculation) }} = {{ lesson.result }}</p>
     <p v-if="format === 'missing'">Dans {{ question }}, le nombre caché est {{ gap.hidden }}.</p>
   </div>
   <button type="button" class="primary" @click="$emit('retry')">Je le refais</button>
@@ -19,14 +23,14 @@
 <script setup lang="ts">
 import type { Format } from '../../application/Mission'
 import { gapOf, written, type Calculation } from '../../domain/calculation/Calculation'
-import { halfOfTen } from '../../domain/calculation/halfOfTen'
 import Rectangle from './Rectangle.vue'
+import { rectangleLesson } from './rectangleLesson'
 import SwapHint from './SwapHint.vue'
 
 const props = defineProps<{ calculation: Calculation; format: Format }>()
 defineEmits<{ retry: [] }>()
 
-const parts = halfOfTen(props.calculation)
+const lesson = rectangleLesson(props.calculation)
 const gap = gapOf(props.calculation)
 /** Le calcul comme il a été posé. */
 const question =
@@ -60,6 +64,26 @@ const question =
 
   .result {
     font-size: 1.4rem;
+  }
+}
+
+/* Très petits écrans : l'aide la plus longue, à trou et posée dans l'autre sens, y tient aussi. */
+@media (max-height: 600px) {
+  .equation {
+    font-size: 1.6rem;
+  }
+
+  .result {
+    font-size: 1.35rem;
+  }
+
+  .hint,
+  .card {
+    font-size: 0.9rem;
+  }
+
+  .card {
+    padding: 0.25rem 0.5rem;
   }
 }
 </style>
