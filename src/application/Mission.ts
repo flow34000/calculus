@@ -88,7 +88,10 @@ const REVISIT_RATE = 0.25
 export const expectedAnswer = (calculation: Calculation, format: Format): number =>
   format === 'missing' ? gapOf(calculation).hidden : resultOf(calculation)
 
-/** Déroulé d'une séance : test de départ la première fois, puis voir, comprendre, s'exercer. */
+/**
+ * Déroulé d'une séance : test de départ la première fois, puis voir (si le parcours l'a), comprendre,
+ * s'exercer.
+ */
 export class Mission {
   private readonly course: Course
   private readonly revisited: readonly Course[]
@@ -211,7 +214,8 @@ export class Mission {
 
   private nextStep(): Step {
     const { clock, repository, random } = this.services
-    const phase = phaseAt(repository.load().duration, clock.now() - this.startedAt)
+    const elapsedMs = clock.now() - this.startedAt
+    const phase = phaseAt(repository.load().duration, elapsedMs, this.course.hasSee)
     this.questions++
     if (phase === 'see') {
       return { kind: 'tens', numbers: tenHunt(random), pair: undefined, status: 'answering' }

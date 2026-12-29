@@ -4,7 +4,7 @@
       <h1 class="title">{{ place.course.title }}</h1>
     </ScreenHeader>
     <p class="count">{{ summary }}</p>
-    <StarMap :stars="stars" :to-earth="place.course.world === 'earth'" />
+    <StarMap :stars="stars" :world="place.course.world" />
     <ul class="legend">
       <li v-for="item in LEGEND" :key="item.state">
         <StarIcon :state="item.state" class="icon" />{{ item.label }}

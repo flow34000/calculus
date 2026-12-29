@@ -3,8 +3,10 @@
     <path :d="fullRoute" class="route" />
     <path :d="routeTo(frontier === -1 ? stars.length - 1 : frontier)" class="travelled" />
     <Planet world="earth" transform="translate(46 492)" />
-    <Planet world="moon" transform="translate(181 56)" />
-    <text x="232" y="62" fill="var(--white)" font-size="18" font-weight="700">La Lune</text>
+    <Planet :world="journey.top" transform="translate(181 56)" />
+    <text x="232" y="62" fill="var(--white)" font-size="18" font-weight="700">
+      {{ journey.label }}
+    </text>
     <StarIcon
       v-for="(state, index) in stars"
       :key="index"
@@ -33,12 +35,29 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { WorldId } from '../../domain/course/catalogue'
 import type { StarState } from '../../domain/mastery/CalculationRecord'
 import Planet from './Planet.vue'
 import StarIcon from './StarIcon.vue'
 
-/** `toEarth` : le trajet du retour, de la Lune vers la Terre. */
-const props = defineProps<{ stars: readonly StarState[]; toEarth?: boolean }>()
+/** La Terre est toujours en bas. */
+interface Journey {
+  /** La planète du haut, et son nom. */
+  readonly top: WorldId
+  readonly label: string
+  /** La route descend vers la Terre au lieu d'en partir. */
+  readonly homeward: boolean
+}
+
+const MOON = { top: 'moon', label: 'La Lune' } as const
+/** Le trajet de la carte de chaque monde. */
+const JOURNEYS: Record<WorldId, Journey> = {
+  moon: { ...MOON, homeward: false },
+  earth: { ...MOON, homeward: true },
+}
+
+const props = defineProps<{ stars: readonly StarState[]; world: WorldId }>()
+const journey = computed(() => JOURNEYS[props.world])
 
 /** La largeur et la hauteur que les étoiles occupent. */
 const SPAN = 270
@@ -61,7 +80,7 @@ function point(index: number) {
   const offset = columnGap * (index % perRow)
   const heading = row % 2 === 0 ? 1 : -1
   const fromEdge = heading === 1 ? 46 + offset : 46 + SPAN - offset
-  const fromStart = props.toEarth ? 150 + rowGap * row : 420 - rowGap * row
+  const fromStart = journey.value.homeward ? 150 + rowGap * row : 420 - rowGap * row
   return {
     row,
     heading,
@@ -72,17 +91,19 @@ function point(index: number) {
 
 /** Du point de départ à la première étoile. */
 function departure(): string {
-  if (grid.value.rows > 1) return props.toEarth ? 'M141 56C90 56 46 90 46 150' : 'M46 446V420'
+  const { homeward } = journey.value
+  if (grid.value.rows > 1) return homeward ? 'M141 56C90 56 46 90 46 150' : 'M46 446V420'
   const { x, y } = point(0)
-  return props.toEarth ? `M181 96C181 150 ${x} 150 ${x} ${y}` : `M46 446C46 ${y} 46 ${y} ${x} ${y}`
+  return homeward ? `M181 96C181 150 ${x} 150 ${x} ${y}` : `M46 446C46 ${y} 46 ${y} ${x} ${y}`
 }
 
 /** De la dernière étoile au point d'arrivée. */
 function arrival(): string {
+  const { homeward } = journey.value
   // La dernière ligne ne finit pas toujours à gauche, au-dessus de la Terre.
-  if (grid.value.rows > 1) return props.toEarth ? 'Q46 420 46 446' : 'C46 90 90 56 141 56'
+  if (grid.value.rows > 1) return homeward ? 'Q46 420 46 446' : 'C46 90 90 56 141 56'
   const { x } = point(props.stars.length - 1)
-  return props.toEarth ? `C${x} 400 46 365 46 446` : `C${x} 150 181 150 181 96`
+  return homeward ? `C${x} 400 46 365 46 446` : `C${x} 150 181 150 181 96`
 }
 
 function routeTo(last: number): string {
