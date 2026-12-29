@@ -8,6 +8,7 @@ function map(stars: readonly StarState[], toEarth = false) {
   return {
     html: wrapper.html(),
     positions: wrapper.findAll('[data-star]').map((s) => [s.attributes('x'), s.attributes('y')]),
+    route: wrapper.find('.route').attributes('d'),
     summary: wrapper.attributes('aria-label'),
   }
 }
@@ -29,6 +30,15 @@ describe.each([false, true])('carte d’un petit parcours (vers la Terre : %s)',
       ['302', '271'],
     ])
     expect(html).not.toMatch(/NaN|Infinity/)
+  })
+})
+
+describe('route vers la Terre', () => {
+  // La dernière ligne de la grille finit à droite à 3 étoiles, au milieu à 5, à gauche à 7 et 36.
+  it.each([1, 2, 3, 5, 7, 36])('atteint la Terre avec %i étoiles', (count) => {
+    const { route } = map(Array<StarState>(count).fill('new'), true)
+
+    expect(route).toMatch(/ 46 446$/)
   })
 })
 

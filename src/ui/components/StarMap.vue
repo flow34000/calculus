@@ -84,7 +84,8 @@ function departure(): string {
 
 /** De la dernière étoile au point d'arrivée. */
 function arrival(): string {
-  if (grid.value.rows > 1) return props.toEarth ? 'V446' : 'C46 90 90 56 141 56'
+  // La dernière ligne ne finit pas toujours à gauche, au-dessus de la Terre.
+  if (grid.value.rows > 1) return props.toEarth ? 'Q46 420 46 446' : 'C46 90 90 56 141 56'
   const { x } = point(props.stars.length - 1)
   return props.toEarth ? `C${x} 400 46 365 46 446` : `C${x} 150 181 150 181 96`
 }
