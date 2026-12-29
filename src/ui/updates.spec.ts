@@ -11,34 +11,37 @@ async function setup(path: string) {
 }
 
 describe('nouvelle version', () => {
-  it('s’applique tout de suite sur la carte', async () => {
-    const { reload, onNewVersion } = await setup('/')
+  it.each(['/', '/lune', '/terre', '/lune/completer', '/terre/manque'])(
+    's’applique tout de suite hors mission : %s',
+    async (path) => {
+      const { reload, onNewVersion } = await setup(path)
+
+      onNewVersion()
+
+      expect(reload).toHaveBeenCalledOnce()
+    },
+  )
+
+  it('attend aussi qu’on ait quitté l’Espace adulte', async () => {
+    const { reload, onNewVersion } = await setup('/adulte')
 
     onNewVersion()
 
-    expect(reload).toHaveBeenCalledOnce()
-  })
-
-  it('s’applique aussi sur la carte du retour', async () => {
-    const { reload, onNewVersion } = await setup('/terre')
-
-    onNewVersion()
-
-    expect(reload).toHaveBeenCalledOnce()
+    expect(reload).not.toHaveBeenCalled()
   })
 
   it('ne coupe pas une mission : elle attend le retour à la carte', async () => {
-    const { router, reload, onNewVersion } = await setup('/mission')
+    const { router, reload, onNewVersion } = await setup('/lune/completer/mission')
 
     onNewVersion()
     expect(reload).not.toHaveBeenCalled()
 
-    await router.push('/')
+    await router.push('/lune/completer')
     expect(reload).toHaveBeenCalledOnce()
   })
 
   it('ne recharge rien sans nouvelle version', async () => {
-    const { router, reload } = await setup('/mission')
+    const { router, reload } = await setup('/lune/completer/mission')
 
     await router.push('/')
 

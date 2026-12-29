@@ -2,14 +2,8 @@
   <svg class="map" viewBox="0 0 362 470" role="img" :aria-label="summary">
     <path :d="fullRoute" class="route" />
     <path :d="routeTo(frontier === -1 ? stars.length - 1 : frontier)" class="travelled" />
-    <circle cx="46" cy="492" r="46" fill="#4e8fe8" />
-    <path d="M24 458c12-6 26-4 30 4s-6 12-16 11-20-9-14-15z" fill="#8fd6a8" />
-    <circle cx="181" cy="56" r="40" fill="#e9ecf8" />
-    <g fill="#c3cae6">
-      <circle cx="168" cy="44" r="9" />
-      <circle cx="195" cy="66" r="12" />
-      <circle cx="190" cy="34" r="5" />
-    </g>
+    <Planet world="earth" transform="translate(46 492)" />
+    <Planet world="moon" transform="translate(181 56)" />
     <text x="232" y="62" fill="var(--white)" font-size="18" font-weight="700">La Lune</text>
     <StarIcon
       v-for="(state, index) in stars"
@@ -40,6 +34,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { StarState } from '../../domain/mastery/CalculationRecord'
+import Planet from './Planet.vue'
 import StarIcon from './StarIcon.vue'
 
 /** `toEarth` : le trajet du retour, de la Lune vers la Terre. */

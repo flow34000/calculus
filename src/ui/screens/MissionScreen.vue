@@ -1,18 +1,13 @@
 <template>
   <main class="screen" :class="step.kind === 'done' ? 'screen--night' : 'screen--day'">
-    <header v-if="step.kind !== 'done'" class="header">
-      <RouterLink :to="place.mapPath" replace class="back" aria-label="Revenir à la carte">
-        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M15 5l-7 7 7 7" />
-        </svg>
-      </RouterLink>
+    <ScreenHeader v-if="step.kind !== 'done'" :to="place.mapPath" label="Revenir à la carte">
       <div v-if="phase" class="progress">
         <span>{{ phase.name }}, étape {{ phase.rank }} sur 4</span>
         <div class="bars" aria-hidden="true">
           <span v-for="bar in 4" :key="bar" class="bar" :class="{ 'bar--on': bar <= phase.rank }" />
         </div>
       </div>
-    </header>
+    </ScreenHeader>
 
     <component :is="activityOf(step, actions, place.mapPath)" :key="`${step.kind}-${turn}`" />
   </main>
@@ -20,9 +15,9 @@
 
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue'
-import { RouterLink } from 'vue-router'
 import { Mission, type Step } from '../../application/Mission'
 import { activityOf, type Actions } from '../activities'
+import ScreenHeader from '../components/ScreenHeader.vue'
 import type { Place } from '../places'
 import { useServices } from '../services'
 
@@ -60,31 +55,6 @@ const phase = computed(() => PHASES[step.value.kind])
 </script>
 
 <style scoped>
-.header {
-  display: flex;
-  gap: 0.75rem;
-  align-items: center;
-}
-
-.back {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: 50%;
-  background: var(--white);
-}
-
-.back path {
-  fill: none;
-  stroke: var(--night);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 .progress {
   display: flex;
   flex: 1;
