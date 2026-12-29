@@ -23,7 +23,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { rowsOf } from './rectangleLesson'
+import { rowsLabel } from './rowsLabel'
 import Token from './Token.vue'
 
 const props = defineProps<{
@@ -40,11 +40,11 @@ const props = defineProps<{
 const label = computed(() => {
   const { rows, columns, cutAfter: top } = props
   const tokens = `de ${columns} jetons`
-  if (!top) return `${rowsOf(rows)} ${tokens}`
+  if (!top) return `${rowsLabel(rows)} ${tokens}`
   const bottom = rows - top
   return top === bottom
-    ? `Deux moitiés de ${rowsOf(top)} ${tokens}`
-    : `${rowsOf(top)} et ${rowsOf(bottom)} ${tokens}`
+    ? `Deux moitiés de ${rowsLabel(top)} ${tokens}`
+    : `${rowsLabel(top)} et ${rowsLabel(bottom)} ${tokens}`
 })
 </script>
 

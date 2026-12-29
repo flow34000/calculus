@@ -83,7 +83,7 @@ export const MISSING_PART = {
 } as const satisfies Course
 
 /** Ce que les parcours de multiplication ont en commun (ADR 0004). */
-const TIMES = {
+const TIMES_COMMON = {
   world: 'mars',
   // Son temps va à « s'exercer ».
   hasSee: false,
@@ -92,7 +92,7 @@ const TIMES = {
 } as const
 
 export const TIMES_FIVE = {
-  ...TIMES,
+  ...TIMES_COMMON,
   id: 'timesFive',
   title: 'Le 5',
   calculations: fiveTimes(),
@@ -101,7 +101,7 @@ export const TIMES_FIVE = {
 } as const satisfies Course
 
 export const TIMES_THREE_FOUR = {
-  ...TIMES,
+  ...TIMES_COMMON,
   id: 'timesThreeFour',
   title: '3 et 4',
   calculations: threeAndFourTimes(),
@@ -110,7 +110,7 @@ export const TIMES_THREE_FOUR = {
 } as const satisfies Course
 
 export const TIMES_SIX_TO_NINE = {
-  ...TIMES,
+  ...TIMES_COMMON,
   id: 'timesSixToNine',
   title: '6 à 9',
   calculations: sixToNineTimes(),

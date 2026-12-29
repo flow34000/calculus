@@ -14,7 +14,7 @@
   />
   <div class="card">
     <p v-for="line in lesson.help" :key="line">{{ line }}</p>
-    <p class="result">{{ written(calculation) }} = {{ lesson.result }}</p>
+    <p class="result">{{ written(calculation) }} = {{ lesson.writtenResult }}</p>
     <p v-if="format === 'missing'">Dans {{ question }}, le nombre caché est {{ gap.hidden }}.</p>
   </div>
   <button type="button" class="primary" @click="$emit('retry')">Je le refais</button>

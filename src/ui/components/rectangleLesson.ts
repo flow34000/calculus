@@ -1,7 +1,8 @@
 import type { Calculation } from '../../domain/calculation/Calculation'
 import { cutRows } from '../../domain/calculation/cutRows'
 import { halfOfTen } from '../../domain/calculation/halfOfTen'
-import { strategyOf } from '../../domain/calculation/strategy'
+import { strategyOf, type Strategy } from '../../domain/calculation/strategy'
+import { rowsLabel } from './rowsLabel'
 
 /** Ce que le rectangle de jetons montre d'un calcul, avant et après la coupe. */
 export interface RectangleLesson {
@@ -10,7 +11,7 @@ export interface RectangleLesson {
   readonly columns: number
   readonly product: number
   /** Ce qui suit « 7 × 8 = » : le produit, précédé de la somme des deux morceaux s'il y en a. */
-  readonly result: string
+  readonly writtenResult: string
   /** Les rangées dessinées, et le nombre de celles au-dessus de la coupe. */
   readonly drawnRows: number
   readonly cutAfter: number
@@ -21,11 +22,16 @@ export interface RectangleLesson {
   readonly help: readonly string[]
 }
 
-/** La moitié de 10 rangées pour une multiplication par 5, deux morceaux pour les autres. */
+/** La leçon de chaque stratégie qui se montre avec un rectangle. */
+const LESSONS: Partial<Record<Strategy, (calculation: Calculation) => RectangleLesson>> = {
+  halfOfTen: halfLesson,
+  cutRows: piecesLesson,
+}
+
 export function rectangleLesson(calculation: Calculation): RectangleLesson {
-  return strategyOf(calculation) === 'halfOfTen'
-    ? halfLesson(calculation)
-    : piecesLesson(calculation)
+  const lesson = LESSONS[strategyOf(calculation)]
+  if (!lesson) throw new RangeError('Cette stratégie ne se montre pas avec un rectangle')
+  return lesson(calculation)
 }
 
 function halfLesson(calculation: Calculation): RectangleLesson {
@@ -36,7 +42,7 @@ function halfLesson(calculation: Calculation): RectangleLesson {
     rows,
     columns,
     product,
-    result: `${product}`,
+    writtenResult: `${product}`,
     drawnRows: wholeRows,
     cutAfter: rows,
     beforeCut: tenRows,
@@ -49,24 +55,20 @@ function halfLesson(calculation: Calculation): RectangleLesson {
 function piecesLesson(calculation: Calculation): RectangleLesson {
   const { rows, columns, top, bottom, topProduct, bottomProduct, product } = cutRows(calculation)
   const pieces = [
-    `${rowsOf(top)} de ${columns}, c’est ${topProduct}.`,
-    `${rowsOf(bottom)} de ${columns}, c’est ${bottomProduct}.`,
+    `${rowsLabel(top)} de ${columns}, c’est ${topProduct}.`,
+    `${rowsLabel(bottom)} de ${columns}, c’est ${bottomProduct}.`,
   ]
-  const result = `${topProduct} + ${bottomProduct} = ${product}`
+  const writtenResult = `${topProduct} + ${bottomProduct} = ${product}`
   return {
     rows,
     columns,
     product,
-    result,
+    writtenResult,
     drawnRows: rows,
     cutAfter: top,
-    beforeCut: `${rowsOf(rows)} de ${columns} jetons : on en coupe ${top}.`,
+    beforeCut: `${rowsLabel(rows)} de ${columns} jetons : on en coupe ${top}.`,
     afterCutTitle: 'Ajoute les morceaux',
-    afterCut: [...pieces, `${rows} × ${columns} = ${result}`],
+    afterCut: [...pieces, `${rows} × ${columns} = ${writtenResult}`],
     help: pieces,
   }
-}
-
-export function rowsOf(count: number): string {
-  return count > 1 ? `${count} rangées` : `${count} rangée`
 }
