@@ -2,7 +2,7 @@
 
 Application web installable de calcul mental, niveau CE2 : comprendre les nombres, puis s'exercer.
 Une fusée de 10 places sert à voir le passage par la dizaine, pour l'addition comme pour la
-soustraction.
+soustraction. Un rectangle de jetons sert à voir la multiplication par 5.
 
 Sans compte ni serveur : les données restent sur l'appareil, et l'application fonctionne hors
 connexion.
@@ -13,7 +13,7 @@ connexion.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/captures/accueil.png" width="240" alt="Accueil « Où partons-nous ? » : les tuiles « Cap sur la Lune » et « Retour sur Terre » avec leurs étoiles, et « Reprendre »"><br>L'accueil</td>
+    <td align="center"><img src="docs/captures/accueil.png" width="240" alt="Accueil « Où partons-nous ? » : les tuiles « Cap sur la Lune », « Retour sur Terre » et « Cap sur Mars » avec leurs étoiles, et « Reprendre »"><br>L'accueil</td>
     <td align="center"><img src="docs/captures/carte-addition.png" width="240" alt="Carte « Compléter à 10 » : 36 étoiles de la Terre à la Lune, 9 allumées"><br>La carte des additions</td>
     <td align="center"><img src="docs/captures/carte-soustraction.png" width="240" alt="Carte « Redescendre à 10 » : 20 étoiles de la Lune à la Terre, 4 allumées"><br>La carte d'un parcours de soustraction</td>
   </tr>
@@ -24,6 +24,9 @@ connexion.
   </tr>
   <tr>
     <td align="center"><img src="docs/captures/chasse-aux-dizaines.png" width="240" alt="Chasse aux dizaines : toucher les deux nombres qui font 10 parmi 9, 5 et 5"><br>Voir : la chasse aux dizaines</td>
+    <td align="center"><img src="docs/captures/couper-le-rectangle.png" width="240" alt="Calcul 5 × 8 : un rectangle de 10 rangées de 8 jetons coupé en deux moitiés, soit la moitié de 80"><br>Comprendre : couper le rectangle</td>
+  </tr>
+  <tr>
     <td align="center"><img src="docs/captures/espace-adulte.png" width="240" alt="Espace adulte : exporter, importer et réinitialiser la progression"><br>L'Espace adulte</td>
   </tr>
 </table>
@@ -32,13 +35,14 @@ Les étoiles des captures viennent d'une progression fictive.
 
 ## Fonctionnalités disponibles
 
-### Deux mondes et leurs parcours
+### Trois mondes et leurs parcours
 
-| Monde            | Parcours              | Contenu                                   | Stratégie enseignée                               |
-| ---------------- | --------------------- | ----------------------------------------- | ------------------------------------------------- |
-| Cap sur la Lune  | Compléter à 10        | 36 additions qui passent la dizaine       | Compléter à 10 : 8 + 5 = 8 + 2 + 3                |
-| Retour sur Terre | Redescendre à 10      | les 20 soustractions où l'on retire peu   | « Make 10 » : 13 − 5 = 13 − 3 − 2                 |
-| Retour sur Terre | Trouver ce qui manque | les 16 où l'on retire plus qu'il ne reste | « Missing Part » : de 9 à 12, il manque 1 + 2 = 3 |
+| Monde            | Parcours              | Contenu                                   | Stratégie enseignée                                 |
+| ---------------- | --------------------- | ----------------------------------------- | --------------------------------------------------- |
+| Cap sur la Lune  | Compléter à 10        | 36 additions qui passent la dizaine       | Compléter à 10 : 8 + 5 = 8 + 2 + 3                  |
+| Retour sur Terre | Redescendre à 10      | les 20 soustractions où l'on retire peu   | « Make 10 » : 13 − 5 = 13 − 3 − 2                   |
+| Retour sur Terre | Trouver ce qui manque | les 16 où l'on retire plus qu'il ne reste | « Missing Part » : de 9 à 12, il manque 1 + 2 = 3   |
+| Cap sur Mars     | Le 5                  | les 7 calculs avec 5, de 5 × 3 à 5 × 9    | La moitié de 10 rangées : 5 × 8 est la moitié de 80 |
 
 Tout est ouvert dès le début. Chaque parcours a sa carte, son compteur d'étoiles et son test de
 départ.
@@ -52,34 +56,39 @@ Après une première mission, « Reprendre » ouvre depuis l'accueil la carte du
 
 ### Une mission de 5 ou 10 minutes
 
-À la première mission d'un parcours, un **test de départ** pose 10 calculs, avec la réponse
-« Je ne sais pas encore ». Une réponse compte si elle est juste en 8 secondes au plus pour une
-addition, 12 pour une soustraction, sans chronomètre à l'écran.
+À la première mission d'un parcours, un **test de départ** pose 10 calculs (les 7 de « Le 5 »),
+avec la réponse « Je ne sais pas encore ». Une réponse compte si elle est juste en 8 secondes au plus
+pour une addition ou une multiplication, 12 pour une soustraction, sans chronomètre à l'écran.
 
-La mission enchaîne ensuite quatre étapes. La question en cours se termine toujours.
+La mission enchaîne ensuite quatre étapes, trois dans « Le 5 », qui n'a pas de « Voir » : son temps
+va à « S'exercer ». La question en cours se termine toujours.
 
-| Étape             | 10 min | 5 min | Ce que fait l'enfant                                                                                                                                         |
-| ----------------- | ------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1. Voir           | 2 min  | 1 min | Chasse aux dizaines : trouver les deux nombres qui font 10, puis le total                                                                                    |
-| 2. Comprendre     | 4 min  | 2 min | Remplir la fusée ou retirer ses jetons, en alternance avec la « découpe maligne » ; pour trouver ce qui manque, ajouter des jetons jusqu'au nombre de départ |
-| 3. S'exercer      | 3 min  | 90 s  | Répondre au pavé numérique                                                                                                                                   |
-| 4. Faire le point |        |       | Voir les étoiles allumées et les calculs qui chauffent                                                                                                       |
+| Étape             | 10 min | 5 min | Ce que fait l'enfant                                                                                                                                                                                              |
+| ----------------- | ------ | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Voir           | 2 min  | 1 min | Chasse aux dizaines : trouver les deux nombres qui font 10, puis le total                                                                                                                                         |
+| 2. Comprendre     | 4 min  | 2 min | Remplir la fusée ou retirer ses jetons, en alternance avec la « découpe maligne » ; pour trouver ce qui manque, ajouter des jetons jusqu'au nombre de départ ; pour « Le 5 », couper le rectangle puis le tourner |
+| 3. S'exercer      | 3 min  | 90 s  | Répondre au pavé numérique ; sans « Voir », 5 min (ou 2 min 30)                                                                                                                                                   |
+| 4. Faire le point |        |       | Voir les étoiles allumées et les calculs qui chauffent                                                                                                                                                            |
 
 Pendant l'entraînement :
 
 - sur la Lune, une addition se pose aussi à trou (« 8 + ? = 13 ») ;
+- dans « Le 5 », le sens du calcul est tiré au sort (5 × 8 ou 8 × 5), et une fois sur deux il se pose
+  à trou (« 5 × ? = 40 ») ; aucune division n'est affichée ;
 - dans « Trouver ce qui manque », la soustraction se pose aussi « 9 + ? = 12 » ;
 - en soustraction, environ une question sur quatre reprend une addition déjà réussie, posée avec son
   résultat à trouver ;
-- « Je veux voir la fusée » affiche la stratégie avant de répondre ; après une erreur,
-  l'enfant la regarde puis refait le calcul. Une réponse donnée après l'aide ne compte pas ;
+- « Je veux voir la fusée » (« le rectangle » pour une multiplication) affiche la stratégie avant de
+  répondre ; après une erreur, l'enfant la regarde puis refait le calcul. Une réponse donnée après
+  l'aide ne compte pas ;
 - en soustraction, l'aide rappelle l'addition liée (5 + 8 = 13).
 
 ### Le suivi
 
 Chaque calcul a son étoile : **à découvrir**, **ça chauffe** (réussi au moins une fois) ou **je le
-sais** (3 réussites de suite, sans aide, sur au moins deux jours). Une erreur remet la série à zéro ;
-une étoile allumée le reste.
+sais** (3 réussites de suite, sans aide, sur au moins deux jours). En multiplication, 5 × 8 et 8 × 5
+partagent la même étoile, et il n'est pas nécessaire de réussir les deux sens. Une erreur remet la
+série à zéro ; une étoile allumée le reste.
 
 L'application propose surtout les calculs en cours d'apprentissage, revient parfois sur les autres
 et évite de reposer deux fois de suite les mêmes nombres.
@@ -105,7 +114,9 @@ Envisagées, à préciser :
 - une image flash de la boîte de dix à l'étape « Voir » ;
 - les presque doubles : 6 + 7 = 6 + 6 + 1 ;
 - le passage par la dizaine avec de plus grands nombres : 47 + 8, 52 − 7 ;
-- l'ajout de 9 à 39, la valeur de position (34 + 52, 64 − 28) et la multiplication ;
+- l'ajout de 9 à 39 et la valeur de position (34 + 52, 64 − 28) ;
+- le reste des tables de 3 à 9, dans deux autres parcours de « Cap sur Mars » (voir
+  l'[ADR 0004](docs/adr/0004-tables-en-28-etoiles.md)) ;
 - un chronomètre contre son propre record, une fois les calculs sus ;
 - un bilan pour l'adulte.
 

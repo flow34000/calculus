@@ -1,7 +1,7 @@
 <template>
   <h1 class="title">Regarde la fusée</h1>
   <p class="equation">{{ calculation.left }} + {{ calculation.right }}</p>
-  <SwapHint :calculation="calculation" />
+  <SwapHint :calculation="calculation" :first="parts.big" reason="on part du plus grand" />
   <Rocket :blue="parts.big" :orange="parts.toTen" />
   <div class="outside">
     <div class="tokens" role="img" :aria-label="`${parts.rest} jetons orange restent dehors`">

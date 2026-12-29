@@ -1,6 +1,7 @@
 import {
   calculationId,
   gapOf,
+  inEitherOrder,
   pairKey,
   resultOf,
   type Calculation,
@@ -27,8 +28,8 @@ export interface Services {
 
 export type AnswerStatus = 'answering' | 'correct' | 'incorrect'
 /**
- * `result` : 8 + 5 = ?   `missing` : 8 + ? = 13 pour une addition, 9 + ? = 12 pour une
- * soustraction dont on cherche ce qui manque.
+ * `result` : 8 + 5 = ?   `missing` : 8 + ? = 13 pour une addition, 5 × ? = 40 pour une
+ * multiplication, 9 + ? = 12 pour une soustraction dont on cherche ce qui manque.
  */
 export type Format = 'result' | 'missing'
 
@@ -80,6 +81,7 @@ const ASKED_WITH_GAP: Record<Strategy, boolean> = {
   makeTen: true,
   downToTen: false,
   missingPart: true,
+  halfOfTen: true,
 }
 const RECENT_SIZE = 4
 /** La part des questions de « s'exercer » données aux calculs d'un autre parcours. */
@@ -207,7 +209,7 @@ export class Mission {
     this.questions++
     this.askedAt = this.services.clock.now()
     const { calculations } = this.course
-    const calculation = calculations[rank - 1]!
+    const calculation = this.pose(calculations[rank - 1]!)
     const total = Math.min(PLACEMENT_SIZE, calculations.length)
     return { kind: 'placement', calculation, rank, total }
   }
@@ -227,7 +229,7 @@ export class Mission {
 
   /** La fusée pour découvrir un calcul, ou s'il n'y a rien à découper, sinon la découpe maligne. */
   private understandStep(): Step {
-    const calculation = this.pick()
+    const calculation = this.pose(this.pick())
     const { strategy } = this.course
     const choices = splitChoices(calculation, strategy, this.services.random)
     const discovering = !this.recordOf(calculationId(calculation)).touched && !this.rocketWasLast
@@ -249,7 +251,8 @@ export class Mission {
     const missing = withGap && this.gapCandidatesAsked++ % 2 === 1
     const format = missing ? 'missing' : 'result'
     const status = 'answering'
-    return { kind: 'practise', calculation, strategy, format, status, helped: false }
+    const posed = this.pose(calculation)
+    return { kind: 'practise', calculation: posed, strategy, format, status, helped: false }
   }
 
   private ownExercise(): Exercise {
@@ -280,6 +283,11 @@ export class Mission {
     )
     this.recentPairs = [...this.recentPairs, pairKey(calculation)].slice(-RECENT_SIZE)
     return calculation
+  }
+
+  /** Dans un sens tiré au sort quand les deux partagent une étoile. */
+  private pose(calculation: Calculation): Calculation {
+    return inEitherOrder(calculation, this.services.random)
   }
 
   private record(calculation: Calculation, outcome: Outcome): void {

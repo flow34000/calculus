@@ -1,13 +1,16 @@
 import { resultOf, type Calculation, type Operator } from './Calculation'
 
-export type Strategy = 'makeTen' | 'downToTen' | 'missingPart'
+export type Strategy = 'makeTen' | 'downToTen' | 'missingPart' | 'halfOfTen'
 
 const STRATEGIES: Record<Operator, (calculation: Calculation) => Strategy> = {
   add: () => 'makeTen',
   subtract: (calculation) =>
     calculation.right > resultOf(calculation) ? 'missingPart' : 'downToTen',
-  multiply: () => {
-    throw new RangeError('Aucune stratégie pour une multiplication')
+  multiply: ({ left, right }) => {
+    if (left !== 5 && right !== 5) {
+      throw new RangeError('Aucune stratégie pour cette multiplication')
+    }
+    return 'halfOfTen'
   },
 }
 

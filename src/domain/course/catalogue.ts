@@ -1,9 +1,10 @@
 import type { Calculation } from '../calculation/Calculation'
 import { crossingTenAdditions, crossingTenSubtractions } from '../calculation/crossingTen'
 import { strategyOf, type Strategy } from '../calculation/strategy'
+import { fiveTimes } from '../calculation/tables'
 
-export type WorldId = 'moon' | 'earth'
-export type CourseId = 'addition' | 'subtraction' | 'missingPart'
+export type WorldId = 'moon' | 'earth' | 'mars'
+export type CourseId = 'addition' | 'subtraction' | 'missingPart' | 'timesFive'
 
 /** Un thème qui regroupe des parcours. */
 export interface World {
@@ -33,6 +34,7 @@ export interface Course {
 export const WORLDS: Record<WorldId, World> = {
   moon: { title: 'Cap sur la Lune', place: 'sur la Lune' },
   earth: { title: 'Retour sur Terre', place: 'sur Terre' },
+  mars: { title: 'Cap sur Mars', place: 'sur Mars' },
 }
 
 /** La règle qui répartit les soustractions entre les deux parcours (ADR 0002). */
@@ -74,11 +76,25 @@ export const MISSING_PART = {
   revisits: ['addition'],
 } as const satisfies Course
 
+export const TIMES_FIVE = {
+  id: 'timesFive',
+  world: 'mars',
+  title: 'Le 5',
+  calculations: fiveTimes(),
+  strategy: 'halfOfTen',
+  // Son temps va à « s'exercer » (ADR 0004).
+  hasSee: false,
+  // Le programme attend en moyenne 5 secondes en fin de CE2 : un seuil à ajuster à l'usage.
+  fluentWithinMs: 8_000,
+  revisits: [],
+} as const satisfies Course
+
 /** Chaque parcours, décrit une seule fois. */
 export const CATALOGUE: { readonly [Id in CourseId]: Course & { readonly id: Id } } = {
   addition: ADDITION,
   subtraction: SUBTRACTION,
   missingPart: MISSING_PART,
+  timesFive: TIMES_FIVE,
 }
 
 /** Dans l'ordre d'affichage. */

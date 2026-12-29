@@ -1,14 +1,21 @@
 <template>
-  <p v-if="calculation.left < calculation.right" class="hint">
-    {{ calculation.left }} + {{ calculation.right }}, c’est pareil que {{ calculation.right }} +
-    {{ calculation.left }} : on part du plus grand.
+  <p v-if="calculation.left !== first" class="hint">
+    {{ written(calculation) }}, c’est pareil que {{ written(swapped) }} : {{ reason }}.
   </p>
 </template>
 
 <script setup lang="ts">
-import type { Calculation } from '../../domain/calculation/Calculation'
+import { computed } from 'vue'
+import { written, type Calculation } from '../../domain/calculation/Calculation'
 
-defineProps<{ calculation: Calculation }>()
+/** Dit qu'on commence par `first` quand le calcul est posé dans l'autre sens, et pourquoi. */
+const props = defineProps<{ calculation: Calculation; first: number; reason: string }>()
+
+const swapped = computed(() => ({
+  ...props.calculation,
+  left: props.calculation.right,
+  right: props.calculation.left,
+}))
 </script>
 
 <style scoped>

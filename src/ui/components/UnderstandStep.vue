@@ -4,7 +4,7 @@
     <p>Elle a 10 places. Touche un jeton orange.</p>
   </div>
   <p class="equation">{{ calculation.left }} + {{ calculation.right }}</p>
-  <SwapHint :calculation="calculation" />
+  <SwapHint :calculation="calculation" :first="parts.big" reason="on part du plus grand" />
   <Rocket :blue="parts.big" :orange="placed" interactive @take="placed--" />
   <section class="outside" aria-label="Jetons dehors">
     <span>Dehors</span>
