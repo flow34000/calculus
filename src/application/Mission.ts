@@ -69,6 +69,7 @@ export type Step =
       readonly warm: readonly Calculation[]
     }
 
+/** Un parcours plus petit que le test de départ y pose chacun de ses calculs une fois. */
 const PLACEMENT_SIZE = 10
 /** Où la progression note que le test de départ de chaque destination a été passé. */
 const PLACEMENT_DONE = {
@@ -189,7 +190,8 @@ export class Mission {
     this.questions++
     this.askedAt = this.services.clock.now()
     const calculation = this.all[rank - 1]!
-    return { kind: 'placement', calculation, rank, total: PLACEMENT_SIZE }
+    const total = Math.min(PLACEMENT_SIZE, this.all.length)
+    return { kind: 'placement', calculation, rank, total }
   }
 
   private nextStep(): Step {

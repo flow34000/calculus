@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { calculationId, pairKey } from '../calculation/Calculation'
+import { addition, calculationId, pairKey } from '../calculation/Calculation'
 import { crossingTenAdditions } from '../calculation/crossingTen'
 import type { CalculationRecord } from '../mastery/CalculationRecord'
 import { activeCalculations, pickCalculation } from './pickCalculation'
@@ -45,5 +45,28 @@ describe('choix des calculs', () => {
   it('revient de temps en temps sur un calcul déjà réussi', () => {
     const picked = pickCalculation(all, { [ids[20]!]: warm }, today, [], () => 0)
     expect(calculationId(picked)).toBe(ids[20])
+  })
+
+  it('repose la paire la plus ancienne quand toutes viennent d’être posées', () => {
+    const few = [addition(9, 2), addition(8, 4), addition(7, 6)]
+    const recent = [addition(8, 4), addition(9, 2), addition(7, 6)].map(pairKey)
+    const picked = pickCalculation(few, {}, today, recent, () => 0.9)
+
+    expect(picked).toEqual(addition(8, 4))
+  })
+
+  it('tient compte de la dernière fois qu’une paire a été posée', () => {
+    const two = [addition(9, 2), addition(8, 4)]
+    const recent = [addition(9, 2), addition(8, 4), addition(9, 2)].map(pairKey)
+    const picked = pickCalculation(two, {}, today, recent, () => 0)
+
+    expect(picked).toEqual(addition(8, 4))
+  })
+
+  it('repose le seul calcul d’un parcours qui n’en a qu’un', () => {
+    const one = [addition(9, 2)]
+    const picked = pickCalculation(one, {}, today, one.map(pairKey), () => 0.5)
+
+    expect(picked).toEqual(addition(9, 2))
   })
 })
