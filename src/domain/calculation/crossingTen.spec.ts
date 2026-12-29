@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { calculationId, crossingTenAdditions, pairKey } from './crossingTen'
-import { addition, resultOf } from './Calculation'
+import { crossingTenAdditions } from './crossingTen'
+import { addition, calculationId, pairKey, resultOf } from './Calculation'
 
 describe('additions qui passent la dizaine', () => {
   const all = crossingTenAdditions()

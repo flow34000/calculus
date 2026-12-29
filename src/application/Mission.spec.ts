@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { resultOf, subtraction } from '../domain/calculation/Calculation'
-import { calculationId } from '../domain/calculation/crossingTen'
+import { calculationId, resultOf, subtraction } from '../domain/calculation/Calculation'
 import {
   ADDITION,
   MISSING_PART,
@@ -80,6 +79,40 @@ describe('test de départ', () => {
     mission.answer(0)
 
     expect(services.repository.load().records).toEqual({})
+  })
+})
+
+describe('petit parcours', () => {
+  const small = (count: number): Destination => ({
+    ...ADDITION,
+    calculations: ADDITION.calculations.slice(0, count),
+  })
+
+  it.each([1, 3])('pose une fois chacun de ses %i calculs au test de départ', (count) => {
+    const mission = new Mission(fakeServices(), small(count))
+    const asked: string[] = []
+    while (mission.step.kind === 'placement') {
+      const { calculation, total } = ofKind(mission, 'placement')
+      expect(total).toBe(count)
+      asked.push(calculationId(calculation))
+      mission.answer(0)
+    }
+
+    expect(asked).toEqual(['9+2', '8+4', '7+6'].slice(0, count))
+    expect(mission.step.kind).toBe('tens')
+  })
+
+  it('se joue jusqu’au bilan avec un seul calcul', () => {
+    const services = tested()
+    const mission = new Mission(services, small(1))
+    for (const minutes of [1, 1.5, 2, 3, 4]) {
+      services.clock.set(minutes)
+      mission.next()
+    }
+    services.clock.set(5)
+    mission.next()
+
+    expect(mission.step.kind).toBe('done')
   })
 })
 

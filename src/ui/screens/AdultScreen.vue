@@ -59,7 +59,7 @@ import { nextTick, ref, shallowRef, useTemplateRef } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import type { Progress } from '../../application/ports'
 import { readBackup, writeBackup, type Backup } from '../../application/progressFormat'
-import { calculationId } from '../../domain/calculation/crossingTen'
+import { calculationId } from '../../domain/calculation/Calculation'
 import {
   ADDITION,
   MISSING_PART,

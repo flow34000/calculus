@@ -58,7 +58,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { calculationId } from '../../domain/calculation/crossingTen'
+import { calculationId } from '../../domain/calculation/Calculation'
 import { NEW_RECORD, starState, type StarState } from '../../domain/mastery/CalculationRecord'
 import type { Duration } from '../../domain/session/sessionPlan'
 import StarIcon from '../components/StarIcon.vue'

@@ -1,5 +1,5 @@
 import type { Calculation } from '../calculation/Calculation'
-import { calculationId, pairKey } from '../calculation/crossingTen'
+import { calculationId, pairKey } from '../calculation/Calculation'
 import {
   isKnown,
   NEW_RECORD,
@@ -41,7 +41,20 @@ export function activeCalculations(
   return [...active, ...others.slice(0, MINIMUM_POOL - active.length)]
 }
 
-/** `recentPairs` : les paires à ne pas reposer tout de suite. */
+/** Les calculs de la paire posée il y a le plus longtemps. */
+function leastRecentlyAsked(
+  all: readonly Calculation[],
+  recentPairs: readonly string[],
+): readonly Calculation[] {
+  const askedAt = (c: Calculation) => recentPairs.lastIndexOf(pairKey(c))
+  const oldest = Math.min(...all.map(askedAt))
+  return all.filter((c) => askedAt(c) === oldest)
+}
+
+/**
+ * `recentPairs` : les paires à ne pas reposer tout de suite, de la plus ancienne à la plus récente.
+ * Un petit parcours peut les avoir toutes posées : la plus ancienne revient alors.
+ */
 export function pickCalculation(
   all: readonly Calculation[],
   records: Records,
@@ -53,6 +66,7 @@ export function pickCalculation(
   const review = all.filter((c) => recordOf(records, c).touched && !active.includes(c))
   const pool = review.length > 0 && random() < REVIEW_RATE ? review : active
   const fresh = (c: Calculation) => !recentPairs.includes(pairKey(c))
-  const candidates = pool.some(fresh) ? pool.filter(fresh) : all.filter(fresh)
+  const unasked = pool.some(fresh) ? pool.filter(fresh) : all.filter(fresh)
+  const candidates = unasked.length > 0 ? unasked : leastRecentlyAsked(all, recentPairs)
   return candidates[Math.floor(random() * candidates.length)]!
 }

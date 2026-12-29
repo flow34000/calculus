@@ -1,4 +1,4 @@
-import { addition, resultOf, subtraction, type Calculation } from './Calculation'
+import { addition, subtraction, type Calculation } from './Calculation'
 
 /** Ordre d'apprentissage des paires : familles et résultats mélangés pour ne pas tourner en rond. */
 const PAIRS: readonly (readonly [number, number])[] = [
@@ -23,20 +23,6 @@ const PAIRS: readonly (readonly [number, number])[] = [
   [9, 6],
   [9, 9],
 ]
-
-export function calculationId({ left, operator, right }: Calculation): string {
-  return `${left}${operator === 'add' ? '+' : '−'}${right}`
-}
-
-/**
- * Les deux nombres qui, ajoutés, donnent le même fait : identique pour 9 + 2, 2 + 9, 11 − 2 et
- * 11 − 9.
- */
-export function pairKey(calculation: Calculation): string {
-  const { left, operator, right } = calculation
-  const other = operator === 'add' ? left : resultOf(calculation)
-  return `${Math.max(other, right)}&${Math.min(other, right)}`
-}
 
 /** Les 36 additions de nombres à un chiffre dont le résultat dépasse 10, puis leurs miroirs. */
 export function crossingTenAdditions(): Calculation[] {

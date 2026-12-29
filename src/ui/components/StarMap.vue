@@ -50,30 +50,48 @@ const SPAN = 270
 
 /**
  * Une grille à peu près carrée, pour que 36, 20 ou 16 étoiles remplissent la carte et que le trajet
- * finisse du même côté.
+ * finisse du même côté. À 1 ou 2 étoiles, elle n'a qu'une ligne, à mi-hauteur.
  */
 const grid = computed(() => {
   const perRow = Math.ceil(Math.sqrt(props.stars.length))
   const rows = Math.ceil(props.stars.length / perRow)
-  return { perRow, column: SPAN / (perRow - 1), row: SPAN / (rows - 1) }
+  const gap = (count: number) => (count > 1 ? SPAN / (count - 1) : 0)
+  return { perRow, rows, column: gap(perRow), row: gap(rows) }
 })
 
 /** La route serpente entre la Terre (en bas) et la Lune (en haut), une étoile par calcul. */
 function point(index: number) {
-  const { perRow, column: columnGap, row: rowGap } = grid.value
+  const { perRow, rows, column: columnGap, row: rowGap } = grid.value
   const row = Math.floor(index / perRow)
   const offset = columnGap * (index % perRow)
   const heading = row % 2 === 0 ? 1 : -1
+  const fromEdge = heading === 1 ? 46 + offset : 46 + SPAN - offset
+  const fromStart = props.toEarth ? 150 + rowGap * row : 420 - rowGap * row
   return {
     row,
     heading,
-    x: heading === 1 ? 46 + offset : 46 + SPAN - offset,
-    y: props.toEarth ? 150 + rowGap * row : 420 - rowGap * row,
+    x: perRow === 1 ? 46 + SPAN / 2 : fromEdge,
+    y: rows === 1 ? 150 + SPAN / 2 : fromStart,
   }
 }
 
+/** Du point de départ à la première étoile. */
+function departure(): string {
+  if (grid.value.rows > 1) return props.toEarth ? 'M141 56C90 56 46 90 46 150' : 'M46 446V420'
+  const { x, y } = point(0)
+  return props.toEarth ? `M181 96C181 150 ${x} 150 ${x} ${y}` : `M46 446C46 ${y} 46 ${y} ${x} ${y}`
+}
+
+/** De la dernière étoile au point d'arrivée. */
+function arrival(): string {
+  // La dernière ligne ne finit pas toujours à gauche, au-dessus de la Terre.
+  if (grid.value.rows > 1) return props.toEarth ? 'Q46 420 46 446' : 'C46 90 90 56 141 56'
+  const { x } = point(props.stars.length - 1)
+  return props.toEarth ? `C${x} 400 46 365 46 446` : `C${x} 150 181 150 181 96`
+}
+
 function routeTo(last: number): string {
-  let path = props.toEarth ? 'M141 56C90 56 46 90 46 150' : 'M46 446V420'
+  let path = departure()
   for (let index = 1; index <= last; index++) {
     const from = point(index - 1)
     const to = point(index)
@@ -84,17 +102,18 @@ function routeTo(last: number): string {
 }
 
 /** Toutes les étoiles, puis l'arrivée. */
-const fullRoute = computed(() => {
-  const arrival = props.toEarth ? 'V446' : 'C46 90 90 56 141 56'
-  return `${routeTo(props.stars.length - 1)}${arrival}`
-})
+const fullRoute = computed(() => `${routeTo(props.stars.length - 1)}${arrival()}`)
 
 /** La comète attend sur la première étoile à découvrir. */
 const frontier = computed(() => props.stars.indexOf('new'))
 
 const summary = computed(() => {
   const count = (state: StarState) => props.stars.filter((s) => s === state).length
-  return `Carte : ${count('known')} étoiles allumées, ${count('warm')} qui chauffent, ${count('new')} à découvrir`
+  const known = count('known')
+  const warm = count('warm')
+  const lit = `${known} ${known === 1 ? 'étoile allumée' : 'étoiles allumées'}`
+  const heating = `${warm} ${warm === 1 ? 'qui chauffe' : 'qui chauffent'}`
+  return `Carte : ${lit}, ${heating}, ${count('new')} à découvrir`
 })
 </script>
 
