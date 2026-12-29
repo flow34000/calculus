@@ -24,7 +24,7 @@ Chaque calcul a la sienne, sauf en multiplication : 7 × 8 et 8 × 7 partagent l
 _Avoid_ : Case
 
 **Mission** :
-Une séance sur un parcours : voir, comprendre, s'exercer, puis faire le point.
+Une séance sur un parcours : voir, comprendre, s'exercer, puis faire le point. Certains parcours sautent « voir ».
 
 **Test de départ** :
 Les calculs posés avant la première mission d'un parcours, pour repérer ceux que l'enfant sait déjà.

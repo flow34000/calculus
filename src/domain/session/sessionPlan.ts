@@ -23,7 +23,7 @@ export const phasesOf = (hasSee: boolean): readonly Phase[] => [
   'review',
 ]
 
-export function phaseAt(duration: Duration, elapsedMs: number, hasSee = true): Phase {
+export function phaseAt(duration: Duration, elapsedMs: number, hasSee: boolean): Phase {
   let end = 0
   for (const [phase, minutes] of planOf(hasSee)) {
     end += minutes * (duration / 10) * 60_000

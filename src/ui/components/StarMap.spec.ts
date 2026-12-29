@@ -44,10 +44,16 @@ describe('route vers la Terre', () => {
 })
 
 describe('route vers la Lune', () => {
-  it.each([1, 2, 3, 5, 7, 36])('atteint la Lune avec %i étoiles', (count) => {
+  // Sur une seule ligne, la route arrive sous la Lune ; sinon, par sa gauche.
+  it.each([
+    [1, '181 96'],
+    [2, '181 96'],
+    [3, '141 56'],
+    [36, '141 56'],
+  ])('atteint la Lune avec %i étoiles', (count, end) => {
     const { route } = map(Array<StarState>(count).fill('new'), 'moon')
 
-    expect(route).toMatch(count > 2 ? / 141 56$/ : / 181 96$/)
+    expect(route?.endsWith(` ${end}`)).toBe(true)
   })
 })
 

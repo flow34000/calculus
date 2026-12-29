@@ -1,14 +1,14 @@
 <template>
   <main class="screen" :class="step.kind === 'done' ? 'screen--night' : 'screen--day'">
     <ScreenHeader v-if="step.kind !== 'done'" :to="place.mapPath" label="Revenir à la carte">
-      <div v-if="phase" class="progress">
-        <span>{{ phase.name }}, étape {{ phase.rank }} sur {{ phases.length }}</span>
+      <div v-if="stage" class="progress">
+        <span>{{ stage.name }}, étape {{ stage.rank }} sur {{ phases.length }}</span>
         <div class="bars" aria-hidden="true">
           <span
             v-for="bar in phases.length"
             :key="bar"
             class="bar"
-            :class="{ 'bar--on': bar <= phase.rank }"
+            :class="{ 'bar--on': bar <= stage.rank }"
           />
         </div>
       </div>
@@ -65,7 +65,8 @@ const PHASE_NAMES: Record<Phase, string> = {
   review: 'Faire le point',
 }
 const phases = phasesOf(props.place.course.hasSee)
-const phase = computed(() => {
+/** L’étape de la mission affichée dans l’en-tête. */
+const stage = computed(() => {
   const current = PHASE_OF_STEP[step.value.kind]
   return current && { name: PHASE_NAMES[current], rank: phases.indexOf(current) + 1 }
 })

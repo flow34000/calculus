@@ -4,6 +4,7 @@ import { createMemoryHistory } from 'vue-router'
 import { EMPTY_PROGRESS } from '../../application/ports'
 import { fakeServices } from '../../application/testing/fakeServices'
 import { ADDITION, type Course } from '../../domain/course/catalogue'
+import { PLACES } from '../places'
 import { createAppRouter } from '../router'
 import { servicesKey } from '../services'
 import MissionScreen from './MissionScreen.vue'
@@ -13,9 +14,8 @@ async function openMission(course: Course) {
   const router = createAppRouter(createMemoryHistory())
   await router.push('/')
   const services = fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['addition'] })
-  const place = { course, worldPath: '/lune', mapPath: '/lune/x', missionPath: '/lune/x/mission' }
   const screen = mount(MissionScreen, {
-    props: { place },
+    props: { place: { ...PLACES[0]!, course } },
     global: { plugins: [router], provide: { [servicesKey]: services } },
   })
   await flushPromises()
