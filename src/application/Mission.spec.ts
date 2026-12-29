@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { calculationId, resultOf, subtraction } from '../domain/calculation/Calculation'
-import {
-  ADDITION,
-  MISSING_PART,
-  SUBTRACTION,
-  type Destination,
-} from '../domain/destination/Destination'
+import { addition, calculationId, resultOf, subtraction } from '../domain/calculation/Calculation'
+import { ADDITION, MISSING_PART, SUBTRACTION, type Course } from '../domain/course/catalogue'
 import { Mission, type Step } from './Mission'
-import { EMPTY_PROGRESS } from './ports'
+import { EMPTY_PROGRESS, type Progress } from './ports'
 import { fakeServices } from './testing/fakeServices'
 
 const tested = () =>
@@ -32,14 +27,14 @@ function practising(services = tested()) {
   return { mission, services }
 }
 
-describe('destination', () => {
-  /** La destination ne fournit que l’addition : des soustractions servent ici de doublure. */
-  const other: Destination = {
+describe('parcours', () => {
+  /** Les calculs viennent du parcours : des soustractions servent ici de doublure. */
+  const other: Course = {
     ...ADDITION,
     calculations: Array.from({ length: 10 }, (_, i) => subtraction(18, i)),
   }
 
-  it('pose les calculs de la destination et attend leur résultat', () => {
+  it('pose les calculs du parcours et attend leur résultat', () => {
     const services = fakeServices()
     const mission = new Mission(services, other)
     while (mission.step.kind === 'placement') {
@@ -83,7 +78,7 @@ describe('test de départ', () => {
 })
 
 describe('petit parcours', () => {
-  const small = (count: number): Destination => ({
+  const small = (count: number): Course => ({
     ...ADDITION,
     calculations: ADDITION.calculations.slice(0, count),
   })
@@ -520,5 +515,37 @@ describe('« Trouver ce qui manque »', () => {
     mission.showHelp()
 
     expect(ofKind(mission, 'help').format).toBe('missing')
+  })
+})
+
+describe('stratégie portée par l’étape', () => {
+  const touched = { streak: 1, successDays: ['a'], touched: true, lit: false }
+
+  /** Avance jusqu'à la phase « s'exercer ». */
+  function practisingOn(course: Course, records: Progress['records'] = {}) {
+    const services = { ...tested(), random: () => 0 }
+    services.repository.save({ ...services.repository.load(), records })
+    const mission = new Mission(services, course)
+    services.clock.set(3)
+    mission.next()
+    return mission
+  }
+
+  it('est celle que le parcours déclare, sans la déduire des nombres', () => {
+    // 12 − 9 relève de « Trouver ce qui manque » : ici, le parcours en décide autrement.
+    const mission = practisingOn({ ...SUBTRACTION, calculations: [subtraction(12, 9)] })
+
+    expect(ofKind(mission, 'practise')).toMatchObject({ strategy: 'downToTen', format: 'result' })
+    mission.showHelp()
+    expect(ofKind(mission, 'help').strategy).toBe('downToTen')
+  })
+
+  it('reste celle de son parcours d’origine pour une addition mêlée', () => {
+    const mission = practisingOn(SUBTRACTION, { '9+2': touched })
+
+    expect(ofKind(mission, 'practise')).toMatchObject({
+      calculation: addition(9, 2),
+      strategy: 'makeTen',
+    })
   })
 })

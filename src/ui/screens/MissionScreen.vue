@@ -14,56 +14,7 @@
       </div>
     </header>
 
-    <PlacementStep v-if="step.kind === 'placement'" :key="turn" :step="step" @answer="answer" />
-    <TensStep
-      v-else-if="step.kind === 'tens'"
-      :key="`tens-${turn}`"
-      :step="step"
-      @pair="pair"
-      @answer="answer"
-      @next="next"
-    />
-    <component
-      :is="UNDERSTAND[strategyOf(step.calculation)]"
-      v-else-if="step.kind === 'understand'"
-      :key="`understand-${turn}`"
-      :calculation="step.calculation"
-      @next="next"
-    />
-    <component
-      :is="strategyOf(step.calculation) === 'makeTen' ? SplitStep : TakeAwaySplitStep"
-      v-else-if="step.kind === 'split'"
-      :key="`split-${turn}`"
-      :step="step"
-      @split="split"
-      @next="next"
-    />
-    <PractiseStep
-      v-else-if="step.kind === 'practise'"
-      :key="`practise-${turn}`"
-      :step="step"
-      @answer="answer"
-      @help="help"
-      @next="next"
-    />
-    <HelpStep
-      v-else-if="step.kind === 'help' && strategyOf(step.calculation) === 'makeTen'"
-      :calculation="step.calculation"
-      :format="step.format"
-      @retry="retry"
-    />
-    <MissingPartHelpStep
-      v-else-if="step.kind === 'help' && strategyOf(step.calculation) === 'missingPart'"
-      :calculation="step.calculation"
-      :format="step.format"
-      @retry="retry"
-    />
-    <TakeAwayHelpStep
-      v-else-if="step.kind === 'help'"
-      :calculation="step.calculation"
-      @retry="retry"
-    />
-    <MissionDone v-else :lit="step.lit" :warm="step.warm" :map="place.mapPath" />
+    <component :is="activityOf(step, actions, place.mapPath)" :key="`${step.kind}-${turn}`" />
   </main>
 </template>
 
@@ -71,30 +22,12 @@
 import { computed, ref, shallowRef } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Mission, type Step } from '../../application/Mission'
-import { strategyOf } from '../../domain/calculation/strategy'
-import HelpStep from '../components/HelpStep.vue'
-import MissingPartHelpStep from '../components/MissingPartHelpStep.vue'
-import MissingPartStep from '../components/MissingPartStep.vue'
-import MissionDone from '../components/MissionDone.vue'
-import PlacementStep from '../components/PlacementStep.vue'
-import PractiseStep from '../components/PractiseStep.vue'
-import SplitStep from '../components/SplitStep.vue'
-import TakeAwayHelpStep from '../components/TakeAwayHelpStep.vue'
-import TakeAwaySplitStep from '../components/TakeAwaySplitStep.vue'
-import TakeAwayStep from '../components/TakeAwayStep.vue'
-import TensStep from '../components/TensStep.vue'
-import UnderstandStep from '../components/UnderstandStep.vue'
+import { activityOf, type Actions } from '../activities'
 import type { Place } from '../places'
 import { useServices } from '../services'
 
-const UNDERSTAND = {
-  makeTen: UnderstandStep,
-  downToTen: TakeAwayStep,
-  missingPart: MissingPartStep,
-}
-
 const props = defineProps<{ place: Place }>()
-const mission = new Mission(useServices(), props.place.destination)
+const mission = new Mission(useServices(), props.place.course)
 const step = shallowRef<Step>(mission.step)
 /** Change à chaque nouvelle question, pour repartir d'un composant vierge. */
 const turn = ref(mission.turn)
@@ -105,12 +38,14 @@ function apply(action: () => void) {
   turn.value = mission.turn
 }
 
-const answer = (value: number) => apply(() => mission.answer(value))
-const pair = (first: number, second: number) => apply(() => mission.choosePair(first, second))
-const split = (first: number) => apply(() => mission.chooseSplit(first))
-const help = () => apply(() => mission.showHelp())
-const retry = () => apply(() => mission.retry())
-const next = () => apply(() => mission.next())
+const actions: Actions = {
+  answer: (value) => apply(() => mission.answer(value)),
+  pair: (first, second) => apply(() => mission.choosePair(first, second)),
+  split: (first) => apply(() => mission.chooseSplit(first)),
+  help: () => apply(() => mission.showHelp()),
+  retry: () => apply(() => mission.retry()),
+  next: () => apply(() => mission.next()),
+}
 
 const PHASES = {
   placement: undefined,

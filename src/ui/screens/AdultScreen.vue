@@ -60,12 +60,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import type { Progress } from '../../application/ports'
 import { readBackup, writeBackup, type Backup } from '../../application/progressFormat'
 import { calculationId } from '../../domain/calculation/Calculation'
-import {
-  ADDITION,
-  MISSING_PART,
-  SUBTRACTION,
-  type Destination,
-} from '../../domain/destination/Destination'
+import { COURSES, WORLDS, type WorldId } from '../../domain/course/catalogue'
 import { downloadFile } from '../download'
 import { leaveNotice } from '../notice'
 import { useServices } from '../services'
@@ -120,12 +115,15 @@ function confirm() {
   void router.replace('/')
 }
 
+/** Les étoiles allumées de chaque monde, tous ses parcours réunis. */
 function litStars({ records }: Progress): string {
-  const count = (...destinations: Destination[]) =>
-    destinations
-      .flatMap((destination) => destination.calculations)
+  const litIn = (world: WorldId) =>
+    COURSES.filter((course) => course.world === world)
+      .flatMap((course) => course.calculations)
       .filter((c) => records[calculationId(c)]?.lit).length
-  return `${count(ADDITION)} sur la Lune, ${count(SUBTRACTION, MISSING_PART)} sur Terre`
+  return (Object.keys(WORLDS) as WorldId[])
+    .map((world) => `${litIn(world)} ${WORLDS[world].place}`)
+    .join(', ')
 }
 
 function datedFrom({ exportedOn }: Backup): string {

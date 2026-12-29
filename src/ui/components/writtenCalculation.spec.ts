@@ -20,6 +20,7 @@ describe('écriture des calculs', () => {
     const step = {
       kind: 'practise',
       calculation,
+      strategy: 'downToTen',
       format: 'result',
       status: 'answering',
       helped: false,
