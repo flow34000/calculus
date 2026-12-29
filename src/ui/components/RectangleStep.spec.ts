@@ -76,3 +76,62 @@ describe('Comprendre avec le rectangle', () => {
     expect(buttons(step)).toEqual(['Continuer'])
   })
 })
+
+describe('Comprendre en coupant les rangées', () => {
+  it('coupe 7 rangées en 5 et le reste, puis tourne le rectangle entier', async () => {
+    const step = show(multiplication(7, 8))
+    expect(rectangle(step)).toEqual({ label: '7 rangées de 8 jetons', tokens: 56 })
+    expect(step.text()).toContain('7 rangées de 8 jetons : on en coupe 5.')
+
+    await press(step, 'Couper')
+    expect(rectangle(step).label).toBe('5 rangées et 2 rangées de 8 jetons')
+    // Le trait passe sous la cinquième rangée.
+    const rows = step.findAll('.row')
+    expect(rows.findIndex((row) => row.classes('row--below'))).toBe(5)
+    expect(step.text()).toContain('5 rangées de 8, c’est 40.')
+    expect(step.text()).toContain('2 rangées de 8, c’est 16.')
+    expect(step.text()).toContain('7 × 8 = 40 + 16 = 56')
+
+    await press(step, 'Tourner')
+    expect(rectangle(step)).toEqual({ label: '8 rangées de 7 jetons', tokens: 56 })
+    expect(step.findAll('.row--below')).toHaveLength(0)
+    expect(step.text()).toContain('8 rangées de 7 : 8 × 7 = 56, comme 7 × 8.')
+
+    await press(step, 'Continuer')
+    expect(step.emitted('next')).toHaveLength(1)
+  })
+
+  it('coupe 3 rangées en 2 et 1', async () => {
+    const step = show(multiplication(3, 8))
+    await press(step, 'Couper')
+
+    expect(rectangle(step).label).toBe('2 rangées et 1 rangée de 8 jetons')
+    expect(step.text()).toContain('1 rangée de 8, c’est 8.')
+    expect(step.text()).toContain('3 × 8 = 16 + 8 = 24')
+  })
+
+  it('coupe 4 rangées en deux moitiés', async () => {
+    const step = show(multiplication(4, 8))
+    await press(step, 'Couper')
+
+    expect(rectangle(step).label).toBe('Deux moitiés de 2 rangées de 8 jetons')
+    expect(step.text()).toContain('4 × 8 = 16 + 16 = 32')
+  })
+
+  it('met en rangées le plus petit nombre quel que soit le sens posé, et le dit', () => {
+    const step = show(multiplication(8, 3))
+
+    expect(step.find('.equation').text()).toBe('8 × 3')
+    expect(step.text()).toContain('8 × 3, c’est pareil que 3 × 8 : on fait 3 rangées.')
+    expect(rectangle(step).label).toBe('3 rangées de 8 jetons')
+  })
+
+  it('ne tourne pas 9 × 9', async () => {
+    const step = show(multiplication(9, 9))
+
+    await press(step, 'Couper')
+
+    expect(rectangle(step)).toEqual({ label: '5 rangées et 4 rangées de 9 jetons', tokens: 81 })
+    expect(buttons(step)).toEqual(['Continuer'])
+  })
+})

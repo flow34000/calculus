@@ -35,6 +35,7 @@ const BY_STRATEGY: Record<
   downToTen: { understand: TakeAwayStep, split: TakeAwaySplitStep, help: TakeAwayHelpStep },
   missingPart: { understand: MissingPartStep, help: MissingPartHelpStep },
   halfOfTen: { understand: RectangleStep, help: RectangleHelpStep },
+  cutRows: { understand: RectangleStep, help: RectangleHelpStep },
 }
 
 type ActivityOf<Kind extends Step['kind']> = (

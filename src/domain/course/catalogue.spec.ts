@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { written } from '../calculation/Calculation'
+import { calculationId, written } from '../calculation/Calculation'
+import { cutRows } from '../calculation/cutRows'
 import { downToTen } from '../calculation/downToTen'
 import { halfOfTen } from '../calculation/halfOfTen'
 import { makeTen } from '../calculation/makeTen'
 import { missingPart } from '../calculation/missingPart'
-import { COURSES, TIMES_FIVE } from './catalogue'
+import { COURSES, TIMES_FIVE, TIMES_SIX_TO_NINE, TIMES_THREE_FOUR } from './catalogue'
 
 /** Ce qui découpe les calculs de chaque stratégie, et refuse ceux qu'elle ne sait pas traiter. */
-const DECOMPOSE = { makeTen, downToTen, missingPart, halfOfTen }
+const DECOMPOSE = { makeTen, downToTen, missingPart, halfOfTen, cutRows }
 
 describe('catalogue des parcours', () => {
   it.each(COURSES)('$id : sa stratégie vaut pour chacun de ses calculs', (course) => {
@@ -23,6 +24,8 @@ describe('catalogue des parcours', () => {
       ['earth', 'Redescendre à 10'],
       ['earth', 'Trouver ce qui manque'],
       ['mars', 'Le 5'],
+      ['mars', '3 et 4'],
+      ['mars', '6 à 9'],
     ])
   })
 
@@ -40,5 +43,42 @@ describe('catalogue des parcours', () => {
 
   it('« Le 5 » saute « voir » et attend une réponse en 8 secondes', () => {
     expect(TIMES_FIVE).toMatchObject({ hasSee: false, fluentWithinMs: 8_000, revisits: [] })
+  })
+
+  it('« 3 et 4 » a les 11 calculs avec 3 ou 4 qui ne sont pas dans « Le 5 », mélangés', () => {
+    const calculations = TIMES_THREE_FOUR.calculations.map(calculationId)
+
+    expect(calculations.toSorted()).toEqual(
+      ['3×3', '3×4', '3×6', '3×7', '3×8', '3×9', '4×4', '4×6', '4×7', '4×8', '4×9'].toSorted(),
+    )
+    expect(calculations).not.toEqual(calculations.toSorted())
+  })
+
+  it('« 6 à 9 » a les 10 calculs qui restent, mélangés', () => {
+    const calculations = TIMES_SIX_TO_NINE.calculations.map(calculationId)
+
+    expect(calculations.toSorted()).toEqual(
+      ['6×6', '6×7', '6×8', '6×9', '7×7', '7×8', '7×9', '8×8', '8×9', '9×9'].toSorted(),
+    )
+    expect(calculations).not.toEqual(calculations.toSorted())
+  })
+
+  it('les parcours de Mars couvrent les 28 étoiles des tables de 3 à 9, une seule fois', () => {
+    const stars = COURSES.filter(({ world }) => world === 'mars').flatMap((course) =>
+      course.calculations.map(calculationId),
+    )
+
+    expect(stars).toHaveLength(28)
+    expect(new Set(stars).size).toBe(28)
+  })
+
+  it('« 3 et 4 » et « 6 à 9 » jouent la même mission que « Le 5 »', () => {
+    const mission = { strategy: 'cutRows', hasSee: false, fluentWithinMs: 8_000 }
+
+    expect(TIMES_THREE_FOUR).toMatchObject({ ...mission, revisits: [] })
+    expect(TIMES_SIX_TO_NINE).toMatchObject({
+      ...mission,
+      revisits: ['timesFive', 'timesThreeFour'],
+    })
   })
 })

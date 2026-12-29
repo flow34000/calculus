@@ -1,10 +1,16 @@
 import type { Calculation } from '../calculation/Calculation'
 import { crossingTenAdditions, crossingTenSubtractions } from '../calculation/crossingTen'
 import { strategyOf, type Strategy } from '../calculation/strategy'
-import { fiveTimes } from '../calculation/tables'
+import { fiveTimes, sixToNineTimes, threeAndFourTimes } from '../calculation/tables'
 
 export type WorldId = 'moon' | 'earth' | 'mars'
-export type CourseId = 'addition' | 'subtraction' | 'missingPart' | 'timesFive'
+export type CourseId =
+  | 'addition'
+  | 'subtraction'
+  | 'missingPart'
+  | 'timesFive'
+  | 'timesThreeFour'
+  | 'timesSixToNine'
 
 /** Un thème qui regroupe des parcours. */
 export interface World {
@@ -76,17 +82,40 @@ export const MISSING_PART = {
   revisits: ['addition'],
 } as const satisfies Course
 
-export const TIMES_FIVE = {
-  id: 'timesFive',
+/** Ce que les parcours de multiplication ont en commun (ADR 0004). */
+const TIMES_COMMON = {
   world: 'mars',
-  title: 'Le 5',
-  calculations: fiveTimes(),
-  strategy: 'halfOfTen',
-  // Son temps va à « s'exercer » (ADR 0004).
+  // Son temps va à « s'exercer ».
   hasSee: false,
   // Le programme attend en moyenne 5 secondes en fin de CE2 : un seuil à ajuster à l'usage.
   fluentWithinMs: 8_000,
+} as const
+
+export const TIMES_FIVE = {
+  ...TIMES_COMMON,
+  id: 'timesFive',
+  title: 'Le 5',
+  calculations: fiveTimes(),
+  strategy: 'halfOfTen',
   revisits: [],
+} as const satisfies Course
+
+export const TIMES_THREE_FOUR = {
+  ...TIMES_COMMON,
+  id: 'timesThreeFour',
+  title: '3 et 4',
+  calculations: threeAndFourTimes(),
+  strategy: 'cutRows',
+  revisits: [],
+} as const satisfies Course
+
+export const TIMES_SIX_TO_NINE = {
+  ...TIMES_COMMON,
+  id: 'timesSixToNine',
+  title: '6 à 9',
+  calculations: sixToNineTimes(),
+  strategy: 'cutRows',
+  revisits: ['timesFive', 'timesThreeFour'],
 } as const satisfies Course
 
 /** Chaque parcours, décrit une seule fois. */
@@ -95,6 +124,8 @@ export const CATALOGUE: { readonly [Id in CourseId]: Course & { readonly id: Id 
   subtraction: SUBTRACTION,
   missingPart: MISSING_PART,
   timesFive: TIMES_FIVE,
+  timesThreeFour: TIMES_THREE_FOUR,
+  timesSixToNine: TIMES_SIX_TO_NINE,
 }
 
 /** Dans l'ordre d'affichage. */
