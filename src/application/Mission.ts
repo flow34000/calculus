@@ -6,7 +6,7 @@ import {
   type Calculation,
 } from '../domain/calculation/Calculation'
 import type { Strategy } from '../domain/calculation/strategy'
-import { CATALOGUE, type Course, type CourseId } from '../domain/course/catalogue'
+import { CATALOGUE, type Course } from '../domain/course/catalogue'
 import { splitChoices, splitParts } from '../domain/exercise/splitChoices'
 import { tenHunt, type TenHunt } from '../domain/exercise/tenHunt'
 import {
@@ -75,12 +75,6 @@ export type Step =
 
 /** Un parcours plus petit que le test de départ y pose chacun de ses calculs une fois. */
 const PLACEMENT_SIZE = 10
-/** Où la progression note que le test de départ de chaque parcours a été passé. */
-const PLACEMENT_DONE: Record<CourseId, 'tested' | 'subtractionTested' | 'missingPartTested'> = {
-  addition: 'tested',
-  subtraction: 'subtractionTested',
-  missingPart: 'missingPartTested',
-}
 /** Les stratégies dont les calculs se posent aussi à trou. */
 const ASKED_WITH_GAP: Record<Strategy, boolean> = {
   makeTen: true,
@@ -118,7 +112,9 @@ export class Mission {
     // Toutes les étoiles, y compris celles des calculs d'un autre parcours.
     const recordedIds = Object.keys(services.repository.load().records)
     this.litAtStart = new Set(recordedIds.filter((id) => this.recordOf(id).lit))
-    const toPlace = !services.repository.load()[PLACEMENT_DONE[course.id]]
+    const progress = services.repository.load()
+    services.repository.save({ ...progress, lastCourse: course.id })
+    const toPlace = !progress.testedCourses.includes(course.id)
     this.current = toPlace ? this.placementStep(1) : this.nextStep()
   }
 
@@ -197,7 +193,9 @@ export class Mission {
       return
     }
     const { repository, clock } = this.services
-    repository.save({ ...repository.load(), [PLACEMENT_DONE[this.course.id]]: true })
+    const progress = repository.load()
+    const testedCourses = [...progress.testedCourses, this.course.id]
+    repository.save({ ...progress, testedCourses })
     this.startedAt = clock.now()
     this.current = this.nextStep()
   }

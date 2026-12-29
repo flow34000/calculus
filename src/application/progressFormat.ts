@@ -1,7 +1,14 @@
+import { CATALOGUE, type CourseId } from '../domain/course/catalogue'
 import type { Progress } from './ports'
 
 /** La forme écrite de la progression : sauvegarde locale et fichier exporté. */
-const VERSION = 1
+const VERSION = 2
+/** Les drapeaux de la version 1, un par test de départ, et le parcours que chacun désigne. */
+const VERSION_1_TESTS = {
+  tested: 'addition',
+  subtractionTested: 'subtraction',
+  missingPartTested: 'missingPart',
+} as const satisfies Record<string, CourseId>
 /** Distingue un fichier exporté par l'application de tout autre JSON. */
 const APP = 'calculus'
 
@@ -42,16 +49,43 @@ function parseJson(text: string): unknown {
 }
 
 function progressFrom(data: unknown): Progress | undefined {
-  if (!isObject(data) || data['version'] !== VERSION) return undefined
-  // Chaque test de départ est absent des sauvegardes qui le précèdent.
-  const { duration, records } = data
-  const { tested = false, subtractionTested = false, missingPartTested = false } = data
-  if (typeof tested !== 'boolean' || typeof subtractionTested !== 'boolean') return undefined
-  if (typeof missingPartTested !== 'boolean') return undefined
+  if (!isObject(data)) return undefined
+  const { version } = data
+  if (version !== 1 && version !== VERSION) return undefined
+  const current = version === 1 ? fromVersion1(data) : data
+  if (!current) return undefined
+  const { duration, records, testedCourses, lastCourse } = current
   if (duration !== 5 && duration !== 10) return undefined
   if (!isObject(records) || !Object.values(records).every(isRecord)) return undefined
-  const flags = { tested, subtractionTested, missingPartTested }
-  return { duration, ...flags, records: records as Progress['records'] }
+  if (!Array.isArray(testedCourses) || !testedCourses.every(isString)) return undefined
+  if (lastCourse !== undefined && !isString(lastCourse)) return undefined
+  return {
+    duration,
+    testedCourses,
+    // Un parcours inconnu ne peut pas être repris : la progression reste lisible.
+    ...(lastCourse !== undefined && isCourseId(lastCourse) && { lastCourse }),
+    records: records as Progress['records'],
+  }
+}
+
+/** La version 1 avec ses parcours testés en liste, ou rien si un drapeau est mal formé. */
+function fromVersion1(data: Record<string, unknown>): Record<string, unknown> | undefined {
+  const testedCourses: CourseId[] = []
+  for (const [flag, course] of Object.entries(VERSION_1_TESTS)) {
+    // Chaque drapeau est absent des sauvegardes qui le précèdent.
+    const passed = data[flag] === undefined ? false : data[flag]
+    if (typeof passed !== 'boolean') return undefined
+    if (passed) testedCourses.push(course)
+  }
+  return { duration: data['duration'], records: data['records'], testedCourses }
+}
+
+function isCourseId(value: string): value is CourseId {
+  return Object.hasOwn(CATALOGUE, value)
+}
+
+function isString(value: unknown): value is string {
+  return typeof value === 'string'
 }
 
 function isRecord(value: unknown): boolean {

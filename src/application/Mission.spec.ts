@@ -8,9 +8,7 @@ import { fakeServices } from './testing/fakeServices'
 const tested = () =>
   fakeServices({
     ...EMPTY_PROGRESS,
-    tested: true,
-    subtractionTested: true,
-    missingPartTested: true,
+    testedCourses: ['addition', 'subtraction', 'missingPart'],
   })
 
 function ofKind<K extends Step['kind']>(mission: Mission, kind: K) {
@@ -61,7 +59,7 @@ describe('test de départ', () => {
 
     expect(asked.size).toBe(10)
     expect(mission.step.kind).toBe('tens')
-    expect(services.repository.load().tested).toBe(true)
+    expect(services.repository.load().testedCourses).toContain('addition')
     expect(Object.keys(services.repository.load().records)).toHaveLength(10)
   })
 
@@ -277,11 +275,11 @@ describe('mission « Retour sur Terre »', () => {
   }
 
   it('commence par la chasse aux dizaines, sans le test de départ de l’addition', () => {
-    const services = fakeServices({ ...EMPTY_PROGRESS, subtractionTested: true })
+    const services = fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['subtraction'] })
     const mission = new Mission(services, SUBTRACTION)
 
     expect(mission.step.kind).toBe('tens')
-    expect(services.repository.load().tested).toBe(false)
+    expect(services.repository.load().testedCourses).not.toContain('addition')
   })
 
   it('ne pose que « 13 − 5 = ? » et attend la différence', () => {
@@ -326,7 +324,7 @@ describe('découpe maligne de soustraction', () => {
 
   it('propose trois coupes dont une mène à 10, et la fusée sous 4 à retirer', () => {
     const services = {
-      ...fakeServices({ ...EMPTY_PROGRESS, subtractionTested: true, records: allLit() }),
+      ...fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['subtraction'], records: allLit() }),
       random: seeded(7),
     }
     const mission = understanding(services)
@@ -350,7 +348,7 @@ describe('découpe maligne de soustraction', () => {
 
   it('n’accepte que la première part qui mène à 10', () => {
     const mission = understanding(
-      fakeServices({ ...EMPTY_PROGRESS, subtractionTested: true, records: allLit() }),
+      fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['subtraction'], records: allLit() }),
     )
     const { calculation, choices } = ofKind(mission, 'split')
     const toTen = calculation.left - 10
@@ -467,7 +465,7 @@ describe('« Trouver ce qui manque »', () => {
   }
 
   it('a son test de départ, sur ses 10 premières soustractions', () => {
-    const services = fakeServices({ ...EMPTY_PROGRESS, tested: true, subtractionTested: true })
+    const services = fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['addition', 'subtraction'] })
     const mission = new Mission(services, MISSING_PART)
     const asked: string[] = []
     while (mission.step.kind === 'placement') {
@@ -476,7 +474,7 @@ describe('« Trouver ce qui manque »', () => {
     }
 
     expect(asked).toEqual(MISSING_PART.calculations.slice(0, 10).map(calculationId))
-    expect(services.repository.load().missingPartTested).toBe(true)
+    expect(services.repository.load().testedCourses).toContain('missingPart')
   })
 
   it('ne coupe aucun nombre : la fusée à chaque fois', () => {
@@ -547,5 +545,27 @@ describe('stratégie portée par l’étape', () => {
       calculation: addition(9, 2),
       strategy: 'makeTen',
     })
+  })
+})
+
+describe('parcours joués', () => {
+  it('note le dernier parcours dès le décollage', () => {
+    const services = fakeServices()
+    expect(services.repository.load().lastCourse).toBeUndefined()
+
+    new Mission(services, SUBTRACTION)
+    expect(services.repository.load().lastCourse).toBe('subtraction')
+    new Mission(services, ADDITION)
+    expect(services.repository.load().lastCourse).toBe('addition')
+  })
+
+  it('n’ajoute un parcours aux testés qu’une fois son test de départ terminé', () => {
+    const services = fakeServices()
+    const mission = new Mission(services, ADDITION)
+    mission.answer(0)
+    expect(services.repository.load().testedCourses).toEqual([])
+
+    while (mission.step.kind === 'placement') mission.answer(0)
+    expect(services.repository.load().testedCourses).toEqual(['addition'])
   })
 })

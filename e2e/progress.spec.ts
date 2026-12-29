@@ -16,7 +16,14 @@ test('exporter, réinitialiser puis importer la progression', async ({ page }) =
   const download = await downloading
   expect(download.suggestedFilename()).toMatch(/^calculus-progression-\d{4}-\d{2}-\d{2}\.json$/)
   const file = await download.path()
-  expect(JSON.parse(await readFile(file, 'utf8'))).toMatchObject({ app: 'calculus', duration: 10 })
+  // La sauvegarde en version 1 posée plus haut ressort en version 2, sans perte.
+  expect(JSON.parse(await readFile(file, 'utf8'))).toMatchObject({
+    app: 'calculus',
+    version: 2,
+    duration: 10,
+    testedCourses: ['addition'],
+    records: { '9+2': lit },
+  })
 
   await page.getByRole('button', { name: 'Réinitialiser' }).click()
   await page.getByRole('button', { name: 'Effacer' }).click()
