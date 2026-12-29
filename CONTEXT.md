@@ -20,6 +20,8 @@ Les deux nombres qui relient des calculs voisins : 9 et 2 pour 9 + 2, 2 + 9, 11 
 
 **Étoile** :
 La marque de ce que l'enfant sait d'un calcul : à découvrir, ça chauffe ou je le sais.
+Chaque calcul a la sienne, sauf en multiplication : 7 × 8 et 8 × 7 partagent la même étoile.
+_Avoid_ : Case
 
 **Mission** :
 Une séance sur un parcours : voir, comprendre, s'exercer, puis faire le point.
