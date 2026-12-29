@@ -20,8 +20,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { resultOf, written, type Calculation } from '../../domain/calculation/Calculation'
-import { calculationId } from '../../domain/calculation/crossingTen'
+import {
+  calculationId,
+  resultOf,
+  written,
+  type Calculation,
+} from '../../domain/calculation/Calculation'
 import StarIcon from './StarIcon.vue'
 
 const props = defineProps<{

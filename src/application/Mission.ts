@@ -1,5 +1,10 @@
-import { gapOf, resultOf, type Calculation } from '../domain/calculation/Calculation'
-import { calculationId, pairKey } from '../domain/calculation/crossingTen'
+import {
+  calculationId,
+  gapOf,
+  pairKey,
+  resultOf,
+  type Calculation,
+} from '../domain/calculation/Calculation'
 import { strategyOf } from '../domain/calculation/strategy'
 import type { Destination } from '../domain/destination/Destination'
 import { splitChoices, splitParts } from '../domain/exercise/splitChoices'

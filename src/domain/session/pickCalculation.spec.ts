@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { calculationId, crossingTenAdditions, pairKey } from '../calculation/crossingTen'
+import { calculationId, pairKey } from '../calculation/Calculation'
+import { crossingTenAdditions } from '../calculation/crossingTen'
 import type { CalculationRecord } from '../mastery/CalculationRecord'
 import { activeCalculations, pickCalculation } from './pickCalculation'
 

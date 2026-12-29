@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { resultOf, subtraction } from '../domain/calculation/Calculation'
-import { calculationId } from '../domain/calculation/crossingTen'
+import { calculationId, resultOf, subtraction } from '../domain/calculation/Calculation'
 import {
   ADDITION,
   MISSING_PART,

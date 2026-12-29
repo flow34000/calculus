@@ -1,5 +1,5 @@
 import type { Calculation } from '../calculation/Calculation'
-import { calculationId, pairKey } from '../calculation/crossingTen'
+import { calculationId, pairKey } from '../calculation/Calculation'
 import {
   isKnown,
   NEW_RECORD,
