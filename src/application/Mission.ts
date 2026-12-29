@@ -5,8 +5,8 @@ import {
   resultOf,
   type Calculation,
 } from '../domain/calculation/Calculation'
-import { strategyOf } from '../domain/calculation/strategy'
-import type { Destination } from '../domain/destination/Destination'
+import type { Strategy } from '../domain/calculation/strategy'
+import { CATALOGUE, type Course, type CourseId } from '../domain/course/catalogue'
 import { splitChoices, splitParts } from '../domain/exercise/splitChoices'
 import { tenHunt, type TenHunt } from '../domain/exercise/tenHunt'
 import {
@@ -32,6 +32,12 @@ export type AnswerStatus = 'answering' | 'correct' | 'incorrect'
  */
 export type Format = 'result' | 'missing'
 
+/** Un calcul et la stratégie de son parcours d'origine. */
+export interface Exercise {
+  readonly calculation: Calculation
+  readonly strategy: Strategy
+}
+
 export type Step =
   | {
       readonly kind: 'placement'
@@ -46,23 +52,21 @@ export type Step =
       readonly pair: readonly [number, number] | undefined
       readonly status: AnswerStatus
     }
-  | { readonly kind: 'understand'; readonly calculation: Calculation }
-  | {
+  | ({ readonly kind: 'understand' } & Exercise)
+  | ({
       readonly kind: 'split'
-      readonly calculation: Calculation
       readonly choices: readonly number[]
       readonly chosen: number | undefined
       readonly status: AnswerStatus
-    }
-  | {
+    } & Exercise)
+  | ({
       readonly kind: 'practise'
-      readonly calculation: Calculation
       readonly format: Format
       readonly status: AnswerStatus
       /** Vrai après une aide : la réponse ne compte plus. */
       readonly helped: boolean
-    }
-  | { readonly kind: 'help'; readonly calculation: Calculation; readonly format: Format }
+    } & Exercise)
+  | ({ readonly kind: 'help'; readonly format: Format } & Exercise)
   | {
       readonly kind: 'done'
       readonly lit: readonly Calculation[]
@@ -71,14 +75,20 @@ export type Step =
 
 /** Un parcours plus petit que le test de départ y pose chacun de ses calculs une fois. */
 const PLACEMENT_SIZE = 10
-/** Où la progression note que le test de départ de chaque destination a été passé. */
-const PLACEMENT_DONE = {
+/** Où la progression note que le test de départ de chaque parcours a été passé. */
+const PLACEMENT_DONE: Record<CourseId, 'tested' | 'subtractionTested' | 'missingPartTested'> = {
   addition: 'tested',
   subtraction: 'subtractionTested',
   missingPart: 'missingPartTested',
-} as const
+}
+/** Les stratégies dont les calculs se posent aussi à trou. */
+const ASKED_WITH_GAP: Record<Strategy, boolean> = {
+  makeTen: true,
+  downToTen: false,
+  missingPart: true,
+}
 const RECENT_SIZE = 4
-/** La part des questions de « s'exercer » données aux calculs d'une autre destination. */
+/** La part des questions de « s'exercer » données aux calculs d'un autre parcours. */
 const REVISIT_RATE = 0.25
 
 export const expectedAnswer = (calculation: Calculation, format: Format): number =>
@@ -86,9 +96,8 @@ export const expectedAnswer = (calculation: Calculation, format: Format): number
 
 /** Déroulé d'une séance : test de départ la première fois, puis voir, comprendre, s'exercer. */
 export class Mission {
-  private readonly destination: Destination
-  private readonly all: readonly Calculation[]
-  private readonly revisited: readonly Calculation[]
+  private readonly course: Course
+  private readonly revisited: readonly Course[]
   private readonly services: Services
   private readonly litAtStart: ReadonlySet<string>
   private readonly practised = new Map<string, Calculation>()
@@ -100,17 +109,16 @@ export class Mission {
   private questions = 0
   private current: Step
 
-  constructor(services: Services, destination: Destination) {
+  constructor(services: Services, course: Course) {
     this.services = services
-    this.destination = destination
-    this.all = destination.calculations
-    this.revisited = destination.revisited
+    this.course = course
+    this.revisited = course.revisits.map((id) => CATALOGUE[id])
     this.startedAt = services.clock.now()
     this.askedAt = this.startedAt
-    // Toutes les étoiles, y compris celles des calculs d'une autre destination.
+    // Toutes les étoiles, y compris celles des calculs d'un autre parcours.
     const recordedIds = Object.keys(services.repository.load().records)
     this.litAtStart = new Set(recordedIds.filter((id) => this.recordOf(id).lit))
-    const toPlace = !services.repository.load()[PLACEMENT_DONE[destination.id]]
+    const toPlace = !services.repository.load()[PLACEMENT_DONE[course.id]]
     this.current = toPlace ? this.placementStep(1) : this.nextStep()
   }
 
@@ -150,21 +158,29 @@ export class Mission {
   chooseSplit(first: number): void {
     const step = this.current
     if (step.kind !== 'split' || step.status === 'correct') return
-    const status = first === splitParts(step.calculation).toTen ? 'correct' : 'incorrect'
+    const { toTen } = splitParts(step.calculation, step.strategy)
+    const status = first === toTen ? 'correct' : 'incorrect'
     this.current = { ...step, chosen: first, status }
   }
 
   showHelp(): void {
     if (this.current.kind !== 'practise') return
-    const { calculation, format } = this.current
-    this.current = { kind: 'help', calculation, format }
+    const { calculation, strategy, format } = this.current
+    this.current = { kind: 'help', calculation, strategy, format }
   }
 
   retry(): void {
     if (this.current.kind !== 'help') return
-    const { calculation, format } = this.current
+    const { calculation, strategy, format } = this.current
     this.questions++
-    this.current = { kind: 'practise', calculation, format, status: 'answering', helped: true }
+    this.current = {
+      kind: 'practise',
+      calculation,
+      strategy,
+      format,
+      status: 'answering',
+      helped: true,
+    }
   }
 
   next(): void {
@@ -174,14 +190,14 @@ export class Mission {
   }
 
   private answerPlacement(step: Extract<Step, { kind: 'placement' }>, value: number): void {
-    const fluent = this.services.clock.now() - this.askedAt <= this.destination.fluentWithinMs
+    const fluent = this.services.clock.now() - this.askedAt <= this.course.fluentWithinMs
     if (fluent && value === resultOf(step.calculation)) this.record(step.calculation, 'correct')
     if (step.rank < step.total) {
       this.current = this.placementStep(step.rank + 1)
       return
     }
     const { repository, clock } = this.services
-    repository.save({ ...repository.load(), [PLACEMENT_DONE[this.destination.id]]: true })
+    repository.save({ ...repository.load(), [PLACEMENT_DONE[this.course.id]]: true })
     this.startedAt = clock.now()
     this.current = this.nextStep()
   }
@@ -189,8 +205,9 @@ export class Mission {
   private placementStep(rank: number): Step {
     this.questions++
     this.askedAt = this.services.clock.now()
-    const calculation = this.all[rank - 1]!
-    const total = Math.min(PLACEMENT_SIZE, this.all.length)
+    const { calculations } = this.course
+    const calculation = calculations[rank - 1]!
+    const total = Math.min(PLACEMENT_SIZE, calculations.length)
     return { kind: 'placement', calculation, rank, total }
   }
 
@@ -209,43 +226,48 @@ export class Mission {
   /** La fusée pour découvrir un calcul, ou s'il n'y a rien à découper, sinon la découpe maligne. */
   private understandStep(): Step {
     const calculation = this.pick()
-    const choices = splitChoices(calculation, this.services.random)
+    const { strategy } = this.course
+    const choices = splitChoices(calculation, strategy, this.services.random)
     const discovering = !this.recordOf(calculationId(calculation)).touched && !this.rocketWasLast
     if (!choices || discovering) {
       this.rocketWasLast = true
-      return { kind: 'understand', calculation }
+      return { kind: 'understand', calculation, strategy }
     }
     this.rocketWasLast = false
-    return { kind: 'split', calculation, choices, chosen: undefined, status: 'answering' }
+    const status = 'answering'
+    return { kind: 'split', calculation, strategy, choices, chosen: undefined, status }
   }
 
   private practiseStep(): Step {
-    const calculation = this.pickRevisited() ?? this.pick()
-    const missing = this.asksWithGap(calculation) && this.gapCandidatesAsked++ % 2 === 1
+    const revisited = this.pickRevisited()
+    const { calculation, strategy } = revisited ?? this.ownExercise()
+    // Une addition mêlée reste « 8 + 5 = ? » : à trou, elle se confondrait avec « 9 + ? = 12 ».
+    const withGap = !revisited && ASKED_WITH_GAP[strategy]
+    // Le calcul à trou se pose une fois sur deux.
+    const missing = withGap && this.gapCandidatesAsked++ % 2 === 1
     const format = missing ? 'missing' : 'result'
-    return { kind: 'practise', calculation, format, status: 'answering', helped: false }
+    const status = 'answering'
+    return { kind: 'practise', calculation, strategy, format, status, helped: false }
   }
 
-  /**
-   * Le calcul à trou se pose une fois sur deux, pour une addition sur la Lune et pour une
-   * soustraction dont on cherche ce qui manque. Une addition mêlée reste « 8 + 5 = ? » : à trou,
-   * elle se confondrait avec « 9 + ? = 12 ».
-   */
-  private asksWithGap(calculation: Calculation): boolean {
-    if (calculation.operator !== this.destination.operator) return false
-    return calculation.operator === 'add' || strategyOf(calculation) === 'missingPart'
+  private ownExercise(): Exercise {
+    return { calculation: this.pick(), strategy: this.course.strategy }
   }
 
-  /** Environ une fois sur quatre, un calcul d'une autre destination déjà réussi. */
-  private pickRevisited(): Calculation | undefined {
-    const candidates = this.revisited.filter(
-      (c) => this.recordOf(calculationId(c)).touched && !this.recentPairs.includes(pairKey(c)),
-    )
+  /** Environ une fois sur quatre, un calcul d'un autre parcours déjà réussi. */
+  private pickRevisited(): Exercise | undefined {
+    const candidates = this.revisited
+      .flatMap((course) => course.calculations)
+      .filter(
+        (c) => this.recordOf(calculationId(c)).touched && !this.recentPairs.includes(pairKey(c)),
+      )
     if (candidates.length === 0 || this.services.random() >= REVISIT_RATE) return undefined
-    return this.pick(candidates)
+    const calculation = this.pick(candidates)
+    const origin = this.revisited.find((course) => course.calculations.includes(calculation))!
+    return { calculation, strategy: origin.strategy }
   }
 
-  private pick(all = this.all): Calculation {
+  private pick(all = this.course.calculations): Calculation {
     const { repository, clock, random } = this.services
     const calculation = pickCalculation(
       all,

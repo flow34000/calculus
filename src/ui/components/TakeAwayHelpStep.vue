@@ -17,12 +17,14 @@
 </template>
 
 <script setup lang="ts">
+import type { Format } from '../../application/Mission'
 import { resultOf, written, type Calculation } from '../../domain/calculation/Calculation'
 import { downToTen } from '../../domain/calculation/downToTen'
 import Rocket from './Rocket.vue'
 import Token from './Token.vue'
 
-const props = defineProps<{ calculation: Calculation }>()
+// Les aides reçoivent toutes la forme de la question, même quand elles n'en tiennent pas compte.
+const props = defineProps<{ calculation: Calculation; format?: Format }>()
 defineEmits<{ retry: [] }>()
 
 const parts = downToTen(props.calculation)

@@ -1,47 +1,42 @@
 import {
-  ADDITION,
-  MISSING_PART,
-  SUBTRACTION,
-  type Destination,
-} from '../domain/destination/Destination'
+  COURSES,
+  WORLDS,
+  type Course,
+  type CourseId,
+  type WorldId,
+} from '../domain/course/catalogue'
 
-/** Une destination telle que l'application la présente. */
+/** Un parcours tel que l'application le présente. */
 export interface Place {
-  readonly destination: Destination
-  /** Le nom de son onglet. */
+  readonly course: Course
+  /** Le nom de son onglet : celui de son monde. */
   readonly title: string
-  /** Son nom parmi les parcours d'un même onglet. */
-  readonly course?: string
   readonly mapPath: string
   readonly missionPath: string
 }
 
-/** Dans l'ordre des onglets, puis des parcours. La première s'affiche à l'ouverture. */
-export const PLACES: readonly Place[] = [
-  { destination: ADDITION, title: 'Cap sur la Lune', mapPath: '/', missionPath: '/mission' },
-  {
-    destination: SUBTRACTION,
-    title: 'Retour sur Terre',
-    course: 'Redescendre à 10',
-    mapPath: '/terre',
-    missionPath: '/terre/mission',
-  },
-  {
-    destination: MISSING_PART,
-    title: 'Retour sur Terre',
-    course: 'Trouver ce qui manque',
-    mapPath: '/terre/manque',
-    missionPath: '/terre/manque/mission',
-  },
-]
+/** La première carte s'affiche à l'ouverture. */
+const MAP_PATHS: Record<CourseId, string> = {
+  addition: '/',
+  subtraction: '/terre',
+  missingPart: '/terre/manque',
+}
 
-/** Un onglet par titre, qui ouvre son premier parcours. */
-export const TABS: readonly Place[] = PLACES.filter(
-  (place, index) => PLACES.findIndex((other) => other.title === place.title) === index,
+export const PLACES: readonly Place[] = COURSES.map((course) => {
+  const mapPath = MAP_PATHS[course.id]
+  const missionPath = `${mapPath === '/' ? '' : mapPath}/mission`
+  return { course, title: WORLDS[course.world].title, mapPath, missionPath }
+})
+
+const placesIn = (world: WorldId) => PLACES.filter((place) => place.course.world === world)
+
+/** Un onglet par monde, qui ouvre son premier parcours. */
+export const TABS: readonly Place[] = (Object.keys(WORLDS) as WorldId[]).flatMap((world) =>
+  placesIn(world).slice(0, 1),
 )
 
 /** Les parcours à choisir sous un onglet : aucun s'il n'y en a qu'un. */
-export function coursesOf({ title }: Place): readonly Place[] {
-  const courses = PLACES.filter((place) => place.title === title)
-  return courses.length > 1 ? courses : []
+export function coursesOf({ course }: Place): readonly Place[] {
+  const places = placesIn(course.world)
+  return places.length > 1 ? places : []
 }

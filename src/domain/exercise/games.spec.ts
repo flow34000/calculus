@@ -24,7 +24,7 @@ describe('chasse aux dizaines', () => {
 
 describe('découpe maligne', () => {
   it('propose trois découpes du petit nombre, dont celle qui complète à 10', () => {
-    const choices = splitChoices(addition(8, 5), () => 0.5)!
+    const choices = splitChoices(addition(8, 5), 'makeTen', () => 0.5)!
     expect(choices).toHaveLength(3)
     expect(new Set(choices).size).toBe(3)
     expect(choices).toContain(2)
@@ -32,6 +32,6 @@ describe('découpe maligne', () => {
   })
 
   it('ne se joue pas quand le choix serait évident', () => {
-    expect(splitChoices(addition(9, 3), () => 0.5)).toBeUndefined()
+    expect(splitChoices(addition(9, 3), 'makeTen', () => 0.5)).toBeUndefined()
   })
 })

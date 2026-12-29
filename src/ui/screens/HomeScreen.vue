@@ -22,7 +22,7 @@
           replace
           class="course"
         >
-          {{ choice.course }}
+          {{ choice.course.title }}
         </RouterLink>
       </nav>
       <p class="count">{{ summary }}</p>
@@ -31,7 +31,7 @@
     <p v-if="unreadable" class="alert" role="alert">
       La sauvegarde n’a pas pu être relue. Elle est conservée de côté.
     </p>
-    <StarMap :stars="stars" :to-earth="place.destination.operator === 'subtract'" />
+    <StarMap :stars="stars" :to-earth="place.course.world === 'earth'" />
     <ul class="legend">
       <li v-for="item in LEGEND" :key="item.state">
         <StarIcon :state="item.state" class="icon" />{{ item.label }}
@@ -88,9 +88,7 @@ watch(
 
 /** Recalculées au changement d'onglet ou de parcours : l'écran est réutilisé. */
 const stars = computed(() =>
-  props.place.destination.calculations.map((c) =>
-    starState(records[calculationId(c)] ?? NEW_RECORD),
-  ),
+  props.place.course.calculations.map((c) => starState(records[calculationId(c)] ?? NEW_RECORD)),
 )
 const summary = computed(() => {
   const lit = stars.value.filter((state) => state === 'known').length
