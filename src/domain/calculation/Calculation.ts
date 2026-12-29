@@ -105,9 +105,13 @@ export function calculationId({ left, operator, right }: Calculation): string {
  * `random` renvoie un nombre dans [0, 1[.
  */
 export function inEitherOrder(calculation: Calculation, random: () => number): Calculation {
-  const { left, operator, right } = calculation
-  if (!OPERATIONS[operator].sharesStar || random() >= 0.5) return calculation
-  return { left: right, operator, right: left }
+  if (!OPERATIONS[calculation.operator].sharesStar || random() >= 0.5) return calculation
+  return swapped(calculation)
+}
+
+/** Les deux nombres échangés : 5 × 8 devient 8 × 5. */
+export function swapped({ left, operator, right }: Calculation): Calculation {
+  return calculationOf(right, operator, left)
 }
 
 /** La même pour 9 + 2, 2 + 9, 11 − 2 et 11 − 9, comme pour 7 × 8 et 8 × 7. */

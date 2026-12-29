@@ -6,7 +6,7 @@
     :first="parts.rows"
     :reason="`on fait ${parts.rows} rangées`"
   />
-  <Rectangle :rows="10" :columns="parts.columns" cut compact />
+  <Rectangle :rows="parts.wholeRows" :columns="parts.columns" cut compact />
   <div class="card">
     <p>10 rangées de {{ parts.columns }}, c’est {{ parts.whole }}.</p>
     <p>{{ parts.rows }} × {{ parts.columns }} est la moitié de {{ parts.whole }}.</p>

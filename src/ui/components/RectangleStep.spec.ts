@@ -53,6 +53,16 @@ describe('Comprendre avec le rectangle', () => {
     expect(rectangle(step).label).toBe('10 rangées de 8 jetons')
   })
 
+  it('retire la phrase une fois le rectangle tourné, qui n’a plus 5 rangées', async () => {
+    const step = show(multiplication(8, 5))
+
+    await press(step, 'Couper')
+    expect(step.text()).toContain('on fait 5 rangées')
+    await press(step, 'Tourner')
+
+    expect(step.text()).not.toContain('on fait 5 rangées')
+  })
+
   it('ne dit rien quand le calcul commence par 5', () => {
     expect(show(multiplication(5, 8)).text()).not.toContain('c’est pareil')
   })

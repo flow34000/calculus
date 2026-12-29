@@ -50,7 +50,7 @@ const label = computed(() => {
 <style scoped>
 .rectangle {
   /* 10 rangées tiennent sans défiler sur un petit téléphone. */
-  --token: min(1.75rem, 6.5vw, 3dvh);
+  --token: min(1.75rem, 6.5vw, 2.9dvh);
   display: flex;
   flex-direction: column;
   gap: 2px;

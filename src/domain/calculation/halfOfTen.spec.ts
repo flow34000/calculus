@@ -6,6 +6,7 @@ import { strategyOf } from './strategy'
 describe('la moitié de 10 rangées', () => {
   it('prend 5 des 10 rangées : 5 × 8 est la moitié de 80', () => {
     expect(halfOfTen(multiplication(5, 8))).toEqual({
+      wholeRows: 10,
       rows: 5,
       columns: 8,
       whole: 80,

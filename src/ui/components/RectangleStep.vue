@@ -2,6 +2,7 @@
   <h1 class="title">{{ TITLES[state] }}</h1>
   <p class="equation">{{ written(calculation) }}</p>
   <SwapHint
+    v-if="state !== 'turned'"
     :calculation="calculation"
     :first="parts.rows"
     :reason="`on fait ${parts.rows} rangées`"
@@ -13,7 +14,7 @@
     :columns="parts.rows"
     turned
   />
-  <Rectangle v-else :rows="10" :columns="parts.columns" :cut="state === 'cut'" />
+  <Rectangle v-else :rows="parts.wholeRows" :columns="parts.columns" :cut="state === 'cut'" />
   <div class="card" aria-live="polite">
     <span>{{ message }}</span>
   </div>

@@ -104,7 +104,7 @@ export class Mission {
   private askedAt: number
   private recentPairs: string[] = []
   private gapCandidatesAsked = 0
-  private rocketWasLast = false
+  private pictureWasLast = false
   private questions = 0
   private current: Step
 
@@ -227,17 +227,20 @@ export class Mission {
     return this.summary()
   }
 
-  /** La fusée pour découvrir un calcul, ou s'il n'y a rien à découper, sinon la découpe maligne. */
+  /**
+   * L'image (fusée ou rectangle) pour découvrir un calcul ou quand il n'y a rien à découper, sinon
+   * la découpe maligne.
+   */
   private understandStep(): Step {
     const calculation = this.pose(this.pick())
     const { strategy } = this.course
     const choices = splitChoices(calculation, strategy, this.services.random)
-    const discovering = !this.recordOf(calculationId(calculation)).touched && !this.rocketWasLast
+    const discovering = !this.recordOf(calculationId(calculation)).touched && !this.pictureWasLast
     if (!choices || discovering) {
-      this.rocketWasLast = true
+      this.pictureWasLast = true
       return { kind: 'understand', calculation, strategy }
     }
-    this.rocketWasLast = false
+    this.pictureWasLast = false
     const status = 'answering'
     return { kind: 'split', calculation, strategy, choices, chosen: undefined, status }
   }
