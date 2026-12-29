@@ -1,7 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createMemoryHistory } from 'vue-router'
-import { EMPTY_PROGRESS } from '../../application/ports'
+import { EMPTY_PROGRESS, type Progress } from '../../application/ports'
 import { fakeServices } from '../../application/testing/fakeServices'
 import { calculationId } from '../../domain/calculation/Calculation'
 import { SUBTRACTION } from '../../domain/course/catalogue'
@@ -63,7 +63,7 @@ describe('écrans', () => {
   it('la carte montre les étoiles déjà allumées', async () => {
     const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
     const app = await openApp(
-      fakeServices({ ...EMPTY_PROGRESS, tested: true, records: { '9+2': lit } }),
+      fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['addition'], records: { '9+2': lit } }),
     )
 
     expect(app.text()).toContain('1 étoile allumée sur 36')
@@ -83,7 +83,7 @@ describe('écrans', () => {
   })
 
   it('une mission complète : chercher, comprendre, se tromper, revoir, réussir, terminer', async () => {
-    const services = fakeServices({ ...EMPTY_PROGRESS, tested: true })
+    const services = fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['addition'] })
     const app = await openApp(services)
     await press(app, 'Décoller')
 
@@ -121,7 +121,7 @@ describe('écrans', () => {
 
 describe('test de départ de la soustraction', () => {
   it('10 soustractions à la première mission « Retour sur Terre », puis la mission', async () => {
-    const services = fakeServices({ ...EMPTY_PROGRESS, tested: true })
+    const services = fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['addition'] })
     const app = await openApp(services)
     await press(app, 'Retour sur Terre')
     await press(app, 'Décoller')
@@ -147,7 +147,9 @@ describe('« Retour sur Terre »', () => {
 
   it('l’application s’ouvre sur la Lune, et un onglet montre la carte du retour', async () => {
     const records = { '11−2': lit, '11−9': lit, '18−9': lit }
-    const app = await openApp(fakeServices({ ...EMPTY_PROGRESS, tested: true, records }))
+    const app = await openApp(
+      fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['addition'], records }),
+    )
     expect(current(app)).toBe('Cap sur la Lune')
     expect(app.text()).toContain('0 étoile allumée sur 36')
 
@@ -179,7 +181,7 @@ describe('« Retour sur Terre »', () => {
   })
 
   it('toucher un jeton une fois le calcul fini, ou trop tôt, ne retire rien', async () => {
-    const services = fakeServices({ ...EMPTY_PROGRESS, tested: true, subtractionTested: true })
+    const services = fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['addition', 'subtraction'] })
     services.clock.set(0)
     const app = await openApp(services, '/terre/mission')
     services.clock.set(1)
@@ -200,7 +202,7 @@ describe('« Retour sur Terre »', () => {
   })
 
   it('une mission : retirer les jetons, se tromper, revoir, réussir, retrouver la carte', async () => {
-    const services = fakeServices({ ...EMPTY_PROGRESS, subtractionTested: true })
+    const services = fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['subtraction'] })
     const app = await openApp(services)
     await press(app, 'Retour sur Terre')
     await press(app, 'Décoller')
@@ -263,8 +265,7 @@ describe('découpe maligne de soustraction', () => {
     }
     const services = fakeServices({
       ...EMPTY_PROGRESS,
-      tested: true,
-      subtractionTested: true,
+      testedCourses: ['addition', 'subtraction'],
       records,
     })
     const app = await openApp(services, '/terre/mission')
@@ -301,8 +302,7 @@ describe('« Retour sur Terre » avec une addition mêlée', () => {
     const services = {
       ...fakeServices({
         ...EMPTY_PROGRESS,
-        tested: true,
-        subtractionTested: true,
+        testedCourses: ['addition', 'subtraction'],
         records: { '9+2': almost },
       }),
       random: () => 0.2,
@@ -326,7 +326,8 @@ describe('« Retour sur Terre » avec une addition mêlée', () => {
 })
 
 describe('« Trouver ce qui manque »', () => {
-  const ready = () => fakeServices({ ...EMPTY_PROGRESS, tested: true, missingPartTested: true })
+  const ready = () =>
+    fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['addition', 'missingPart'] })
 
   it('une mission : ajouter les jetons, répondre à trou, revoir, retrouver sa carte', async () => {
     const services = ready()
@@ -423,16 +424,19 @@ describe('espace adulte', () => {
   afterEach(() => vi.restoreAllMocks())
 
   const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
-  const onDevice = { ...EMPTY_PROGRESS, tested: true, records: { '9+2': lit } }
-  const elsewhere = {
-    duration: 10 as const,
-    tested: true,
-    subtractionTested: true,
-    missingPartTested: true,
+  const onDevice: Progress = {
+    ...EMPTY_PROGRESS,
+    testedCourses: ['addition'],
+    records: { '9+2': lit },
+  }
+  const elsewhere: Progress = {
+    duration: 10,
+    testedCourses: ['addition', 'subtraction', 'missingPart'],
+    lastCourse: 'subtraction',
     records: { '9+2': lit, '9+3': lit, '11−2': lit, '12−9': lit },
   }
   const fileOf = (content: object) =>
-    JSON.stringify({ app: 'calculus', version: 1, exportedOn: '2026-12-20', ...content })
+    JSON.stringify({ app: 'calculus', version: 2, exportedOn: '2026-12-20', ...content })
 
   async function openAdult(progress = onDevice) {
     const services = fakeServices(progress)
@@ -452,7 +456,7 @@ describe('espace adulte', () => {
     expect(downloads[0]!.content.type).toBe('application/json')
     expect(JSON.parse(await downloads[0]!.content.text())).toEqual({
       app: 'calculus',
-      version: 1,
+      version: 2,
       exportedOn: '2026-12-26',
       ...onDevice,
     })
