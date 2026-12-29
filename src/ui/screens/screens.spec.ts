@@ -2,6 +2,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createMemoryHistory } from 'vue-router'
 import { EMPTY_PROGRESS, type Progress } from '../../application/ports'
+import { writeBackup } from '../../application/progressFormat'
 import { fakeServices } from '../../application/testing/fakeServices'
 import { calculationId } from '../../domain/calculation/Calculation'
 import { SUBTRACTION } from '../../domain/course/catalogue'
@@ -432,7 +433,7 @@ describe('navigation', () => {
     const app = await openApp(fakeServices({ ...EMPTY_PROGRESS, records }))
 
     expect(title(app)).toBe('Où partons-nous ?')
-    expect(tiles(app)).toEqual(['Cap sur la Lune', 'Retour sur Terre'])
+    expect(tiles(app)).toEqual(['Cap sur la Lune', 'Retour sur Terre', 'Cap sur Mars'])
     expect(app.text()).toContain('1 étoile allumée sur 36')
     expect(app.text()).toContain('2 étoiles allumées sur 36')
     expect(app.findAll('[data-star]')).toHaveLength(0)
@@ -502,6 +503,104 @@ describe('navigation', () => {
     const app = await openApp(fakeServices(), path)
 
     expect(title(app)).toBe('Où partons-nous ?')
+  })
+})
+
+describe('« Cap sur Mars »', () => {
+  const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
+  const stars = (app: VueWrapper) => app.findAll('[data-star]')
+
+  it('de l’accueil à la carte : « Le 5 » et ses 7 étoiles, de la Terre à Mars', async () => {
+    // L'étoile de 5 × 3, la première de la carte.
+    const records = { '3×5': lit }
+    const app = await openApp(fakeServices({ ...EMPTY_PROGRESS, records }))
+    expect(app.text()).toContain('1 étoile allumée sur 7')
+
+    await open(app, 'Cap sur Mars')
+    expect(tiles(app)).toEqual(['Le 5'])
+    await open(app, 'Le 5')
+
+    expect(title(app)).toBe('Le 5')
+    expect(stars(app).map((star) => star.attributes('data-star'))).toEqual([
+      'known',
+      'new',
+      'new',
+      'new',
+      'new',
+      'new',
+      'new',
+    ])
+    expect(app.find('.map text').text()).toBe('Mars')
+    expect(Number(stars(app).at(-1)!.attributes('y'))).toBeLessThan(
+      Number(stars(app)[0]!.attributes('y')),
+    )
+  })
+
+  it('une mission : test de départ, rectangle, erreur, aide, calcul à trou, bilan', async () => {
+    const services = fakeServices()
+    const app = await openApp(services, '/mars/cinq')
+    await press(app, 'Décoller')
+
+    for (let question = 1; question <= 7; question++) {
+      expect(app.text()).toContain(`Question ${question} sur 7`)
+      await press(app, 'Je ne sais pas encore')
+    }
+
+    expect(app.text()).toContain('Comprendre, étape 1 sur 3')
+    // Avec ce hasard fixe : 5 × 6.
+    expect(app.find('.equation').text()).toBe('5 × 6')
+    await press(app, 'Couper')
+    await press(app, 'Tourner')
+    services.clock.set(2)
+    await press(app, 'Continuer')
+
+    expect(app.text()).toContain('S’exercer, étape 2 sur 3')
+    const shown = () => app.find('.equation').text().replace(/\s+/g, ' ')
+    const first = Number(/5 × (\d)/.exec(shown())![1])
+    expect(app.text()).not.toContain('Je veux voir la fusée')
+    await press(app, 'Je veux voir le rectangle')
+    expect(app.text()).toContain('Regarde le rectangle')
+    await press(app, 'Je le refais')
+    await answer(app, 5 * first)
+    expect(app.text()).toContain(`Oui, c’est ${5 * first}`)
+
+    await press(app, 'Suivant')
+    expect(app.text()).toContain('Quel est le nombre caché ?')
+    const [, total] = /×\s*\?\s*=\s*(\d+)/.exec(app.find('.equation').text())!
+    expect(app.find('.equation').text()).toContain('×')
+    await answer(app, 1)
+    await press(app, 'Montre-moi')
+    await press(app, 'Je le refais')
+    await answer(app, Number(total) / 5)
+    expect(app.text()).toContain(`Oui, c’est ${Number(total) / 5}`)
+
+    services.clock.set(5)
+    await press(app, 'Suivant')
+    expect(app.text()).toContain('Mission terminée')
+    await press(app, 'Voir ma carte')
+    expect(title(app)).toBe('Le 5')
+  })
+
+  it('l’Espace adulte compte les étoiles de Mars, à l’export comme à l’import', async () => {
+    const onMars: Progress = {
+      ...EMPTY_PROGRESS,
+      testedCourses: ['timesFive'],
+      lastCourse: 'timesFive',
+      records: { '3×5': lit, '5×8': lit },
+    }
+    const services = fakeServices()
+    const app = await openApp(services, '/adulte')
+
+    await chooseFile(app, writeBackup(onMars, '2026-12-20'))
+    expect(app.text()).toContain('Sur cet appareil : 0 sur la Lune, 0 sur Terre, 0 sur Mars')
+    expect(app.text()).toContain(
+      'Dans le fichier du 20/12/2026 : 0 sur la Lune, 0 sur Terre, 2 sur Mars',
+    )
+    await press(app, 'Remplacer')
+
+    expect(services.repository.load()).toEqual(onMars)
+    expect(app.text()).toContain('2 étoiles allumées sur 7')
+    expect(app.text()).toContain('Reprendre\u00a0: Le 5')
   })
 })
 

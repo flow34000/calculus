@@ -4,7 +4,7 @@
     <p class="lead">Comment couper {{ parts.small }} pour remplir la fusée ?</p>
   </div>
   <p class="equation">{{ step.calculation.left }} + {{ step.calculation.right }}</p>
-  <SwapHint :calculation="step.calculation" />
+  <SwapHint :calculation="step.calculation" :first="parts.big" reason="on part du plus grand" />
   <Rocket :blue="parts.big" :orange="done ? parts.toTen : 0" />
   <div v-if="!done" class="choices" role="group" aria-label="Les découpes possibles">
     <button

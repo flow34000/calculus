@@ -22,11 +22,12 @@ export interface WorldPlace {
   readonly places: readonly Place[]
 }
 
-const WORLD_PATHS: Record<WorldId, string> = { moon: '/lune', earth: '/terre' }
+const WORLD_PATHS: Record<WorldId, string> = { moon: '/lune', earth: '/terre', mars: '/mars' }
 const COURSE_SLUGS: Record<CourseId, string> = {
   addition: 'completer',
   subtraction: 'redescendre',
   missingPart: 'manque',
+  timesFive: 'cinq',
 }
 
 export const PLACES: readonly Place[] = COURSES.map((course) => {

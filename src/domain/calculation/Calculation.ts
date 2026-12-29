@@ -7,9 +7,10 @@ export interface Calculation {
   readonly right: number
 }
 
-/** Un calcul à trou : `known` et le nombre caché `hidden` donnent `total`. */
+/** Un calcul à trou : `known` `sign` le nombre caché `hidden` = `total`. */
 export interface Gap {
   readonly known: number
+  readonly sign: '+' | '×'
   readonly hidden: number
   readonly total: number
 }
@@ -24,8 +25,9 @@ interface Operation {
   readonly pairOf: (left: number, right: number) => readonly [number, number]
   /** Ce qui les sépare dans la clé de paire : deux familles de calculs ne se confondent pas. */
   readonly pairSymbol: string
-  /** Absent quand le calcul à trou n'a pas de sens. */
-  readonly gapOf?: (left: number, right: number) => Gap
+  /** Vrai quand les deux sens d'un calcul partagent une étoile (ADR 0004). */
+  readonly sharesStar: boolean
+  readonly gapOf: (left: number, right: number) => Gap
 }
 
 const OPERATIONS: Record<Operator, Operation> = {
@@ -35,7 +37,8 @@ const OPERATIONS: Record<Operator, Operation> = {
     resultOf: (left, right) => left + right,
     pairOf: (left, right) => [left, right],
     pairSymbol: '&',
-    gapOf: (left, right) => ({ known: left, hidden: right, total: left + right }),
+    sharesStar: false,
+    gapOf: (left, right) => ({ known: left, sign: '+', hidden: right, total: left + right }),
   },
   subtract: {
     sign: '−',
@@ -43,15 +46,17 @@ const OPERATIONS: Record<Operator, Operation> = {
     resultOf: (left, right) => left - right,
     pairOf: (left, right) => [left - right, right],
     pairSymbol: '&',
-    gapOf: (left, right) => ({ known: right, hidden: left - right, total: left }),
+    sharesStar: false,
+    gapOf: (left, right) => ({ known: right, sign: '+', hidden: left - right, total: left }),
   },
-  // À trou, une multiplication serait une division déguisée.
   multiply: {
     sign: '×',
     keySymbol: '×',
     resultOf: (left, right) => left * right,
     pairOf: (left, right) => [left, right],
     pairSymbol: '×',
+    sharesStar: true,
+    gapOf: (left, right) => ({ known: left, sign: '×', hidden: right, total: left * right }),
   },
 }
 
@@ -84,9 +89,29 @@ export function written(calculation: Calculation): string {
   return `${calculation.left} ${signOf(calculation)} ${calculation.right}`
 }
 
-/** La clé sous laquelle la progression d'un calcul est enregistrée. */
+/**
+ * La clé sous laquelle la progression d'un calcul est enregistrée : la même pour 5 × 8 et 8 × 5,
+ * qui partagent une étoile.
+ */
 export function calculationId({ left, operator, right }: Calculation): string {
-  return `${left}${OPERATIONS[operator].keySymbol}${right}`
+  const { keySymbol, sharesStar } = OPERATIONS[operator]
+  const [first, second] =
+    sharesStar && left > right ? ([right, left] as const) : ([left, right] as const)
+  return `${first}${keySymbol}${second}`
+}
+
+/**
+ * Le calcul dans le sens où le poser : tiré au sort quand les deux sens partagent une étoile.
+ * `random` renvoie un nombre dans [0, 1[.
+ */
+export function inEitherOrder(calculation: Calculation, random: () => number): Calculation {
+  if (!OPERATIONS[calculation.operator].sharesStar || random() >= 0.5) return calculation
+  return swapped(calculation)
+}
+
+/** Les deux nombres échangés : 5 × 8 devient 8 × 5. */
+export function swapped({ left, operator, right }: Calculation): Calculation {
+  return calculationOf(right, operator, left)
 }
 
 /** La même pour 9 + 2, 2 + 9, 11 − 2 et 11 − 9, comme pour 7 × 8 et 8 × 7. */
@@ -97,13 +122,11 @@ export function pairKey({ left, operator, right }: Calculation): string {
 }
 
 /**
- * Le même calcul à trou : 8 + ? = 13 cache le second terme, 9 + ? = 12 cache la différence de
- * 12 − 9.
+ * Le même calcul à trou : 8 + ? = 13 cache le second terme, 5 × ? = 40 le second facteur, et
+ * 9 + ? = 12 la différence de 12 − 9.
  */
 export function gapOf({ left, operator, right }: Calculation): Gap {
-  const gap = OPERATIONS[operator].gapOf
-  if (!gap) throw new RangeError(`Pas de calcul à trou pour « ${OPERATIONS[operator].sign} »`)
-  return gap(left, right)
+  return OPERATIONS[operator].gapOf(left, right)
 }
 
 function calculationOf(left: number, operator: Operator, right: number): Calculation {

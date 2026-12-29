@@ -7,6 +7,8 @@ import MissingPartStep from './components/MissingPartStep.vue'
 import MissionDone from './components/MissionDone.vue'
 import PlacementStep from './components/PlacementStep.vue'
 import PractiseStep from './components/PractiseStep.vue'
+import RectangleHelpStep from './components/RectangleHelpStep.vue'
+import RectangleStep from './components/RectangleStep.vue'
 import SplitStep from './components/SplitStep.vue'
 import TakeAwayHelpStep from './components/TakeAwayHelpStep.vue'
 import TakeAwaySplitStep from './components/TakeAwaySplitStep.vue'
@@ -24,7 +26,7 @@ export interface Actions {
   readonly next: () => void
 }
 
-/** Les activités propres à chaque stratégie. `split` est absent quand elle ne coupe aucun nombre. */
+/** Les activités propres à chaque stratégie. `split` est absent quand elle ne propose pas de coupes. */
 const BY_STRATEGY: Record<
   Strategy,
   { readonly understand: Component; readonly split?: Component; readonly help: Component }
@@ -32,6 +34,7 @@ const BY_STRATEGY: Record<
   makeTen: { understand: UnderstandStep, split: SplitStep, help: HelpStep },
   downToTen: { understand: TakeAwayStep, split: TakeAwaySplitStep, help: TakeAwayHelpStep },
   missingPart: { understand: MissingPartStep, help: MissingPartHelpStep },
+  halfOfTen: { understand: RectangleStep, help: RectangleHelpStep },
 }
 
 type ActivityOf<Kind extends Step['kind']> = (

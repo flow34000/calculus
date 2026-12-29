@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { addition, calculationId, resultOf, subtraction } from '../domain/calculation/Calculation'
-import { ADDITION, MISSING_PART, SUBTRACTION, type Course } from '../domain/course/catalogue'
+import {
+  addition,
+  calculationId,
+  multiplication,
+  resultOf,
+  subtraction,
+  written,
+} from '../domain/calculation/Calculation'
+import {
+  ADDITION,
+  MISSING_PART,
+  SUBTRACTION,
+  TIMES_FIVE,
+  type Course,
+} from '../domain/course/catalogue'
 import { Mission, type Step } from './Mission'
 import { EMPTY_PROGRESS, type Progress } from './ports'
 import { fakeServices } from './testing/fakeServices'
@@ -579,5 +592,125 @@ describe('parcours joués', () => {
 
     while (mission.step.kind === 'placement') mission.answer(0)
     expect(services.repository.load().testedCourses).toEqual(['addition'])
+  })
+})
+
+describe('« Le 5 »', () => {
+  const STARS = ['3×5', '4×5', '5×5', '5×6', '5×7', '5×8', '5×9']
+  const ready = () => fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['timesFive'] })
+
+  /** Passe le test de départ et retient les calculs tels qu'ils ont été posés. */
+  function placed(services: ReturnType<typeof fakeServices>) {
+    const mission = new Mission(services, TIMES_FIVE)
+    const asked: string[] = []
+    while (mission.step.kind === 'placement') {
+      const { calculation, total } = ofKind(mission, 'placement')
+      expect(total).toBe(7)
+      asked.push(written(calculation))
+      mission.answer(resultOf(calculation))
+    }
+    return { mission, asked }
+  }
+
+  it('pose les 7 calculs au test de départ, puis passe à « comprendre »', () => {
+    const services = fakeServices()
+    const { mission, asked } = placed(services)
+
+    expect(asked).toEqual(['5 × 3', '5 × 4', '5 × 5', '5 × 6', '5 × 7', '5 × 8', '5 × 9'])
+    expect(mission.step.kind).toBe('understand')
+    expect(Object.keys(services.repository.load().records)).toEqual(STARS)
+  })
+
+  it('tire au sort le sens posé, sous la même étoile', () => {
+    const services = { ...fakeServices(), random: () => 0.2 }
+    const { asked } = placed(services)
+
+    expect(asked).toEqual(['3 × 5', '4 × 5', '5 × 5', '6 × 5', '7 × 5', '8 × 5', '9 × 5'])
+    expect(Object.keys(services.repository.load().records)).toEqual(STARS)
+  })
+
+  it('retient au test de départ les réponses justes en 8 secondes au plus', () => {
+    const services = fakeServices()
+    const mission = new Mission(services, TIMES_FIVE)
+    services.clock.set(8 / 60)
+    mission.answer(15)
+    services.clock.set(16.1 / 60)
+    mission.answer(20)
+
+    expect(Object.keys(services.repository.load().records)).toEqual(['3×5'])
+  })
+
+  it('allume l’étoile sans exiger les deux sens', () => {
+    const almost = { streak: 2, successDays: ['a'], touched: true, lit: false }
+    const services = {
+      ...fakeServices({
+        ...EMPTY_PROGRESS,
+        testedCourses: ['timesFive'],
+        records: { '5×8': almost },
+      }),
+      random: () => 0.2,
+    }
+    const mission = new Mission(services, { ...TIMES_FIVE, calculations: [multiplication(5, 8)] })
+    services.clock.set(2)
+    mission.next()
+    const { calculation } = ofKind(mission, 'practise')
+    expect(written(calculation)).toBe('8 × 5')
+
+    mission.answer(40)
+    services.clock.set(5)
+    mission.next()
+
+    expect(ofKind(mission, 'done').lit).toEqual([calculation])
+    expect(Object.keys(services.repository.load().records)).toEqual(['5×8'])
+  })
+
+  it('fait comprendre avec le rectangle à chaque fois, sans découpe à choisir', () => {
+    const services = { ...ready(), random: seeded(7) }
+    const mission = new Mission(services, TIMES_FIVE)
+
+    const steps = Array.from({ length: 20 }, () => {
+      const step = ofKind(mission, 'understand')
+      mission.next()
+      return step
+    })
+
+    expect(new Set(steps.map((step) => step.strategy))).toEqual(new Set(['halfOfTen']))
+    const rows = new Set(steps.map((step) => step.calculation.left === 5))
+    expect(rows).toEqual(new Set([true, false]))
+  })
+
+  it('pose une fois sur deux le calcul à trou, qui compte pour la même étoile', () => {
+    const services = { ...ready(), random: () => 0.2 }
+    const mission = new Mission(services, TIMES_FIVE)
+    services.clock.set(2)
+    mission.next()
+
+    const first = ofKind(mission, 'practise')
+    mission.answer(resultOf(first.calculation))
+    mission.next()
+    const second = ofKind(mission, 'practise')
+    // Posé « 8 × ? = 40 » : le nombre caché est le 5.
+    expect(second.calculation.right).toBe(5)
+    mission.answer(5)
+
+    expect([first.format, second.format]).toEqual(['result', 'missing'])
+    expect(ofKind(mission, 'practise').status).toBe('correct')
+    const ids = Object.keys(services.repository.load().records)
+    expect(ids).toHaveLength(2)
+    expect(ids.every((id) => STARS.includes(id))).toBe(true)
+  })
+
+  it('garde le sens posé dans l’aide et au second essai', () => {
+    const services = { ...ready(), random: () => 0.2 }
+    const mission = new Mission(services, TIMES_FIVE)
+    services.clock.set(2)
+    mission.next()
+    const { calculation } = ofKind(mission, 'practise')
+
+    mission.showHelp()
+    expect(ofKind(mission, 'help').calculation).toEqual(calculation)
+    mission.retry()
+
+    expect(ofKind(mission, 'practise').calculation).toEqual(calculation)
   })
 })

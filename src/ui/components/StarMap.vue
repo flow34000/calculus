@@ -54,6 +54,7 @@ const MOON = { top: 'moon', label: 'La Lune' } as const
 const JOURNEYS: Record<WorldId, Journey> = {
   moon: { ...MOON, homeward: false },
   earth: { ...MOON, homeward: true },
+  mars: { top: 'mars', label: 'Mars', homeward: false },
 }
 
 const props = defineProps<{ stars: readonly StarState[]; world: WorldId }>()

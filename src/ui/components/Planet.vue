@@ -44,6 +44,17 @@ const PLANETS: Record<WorldId, Drawing> = {
     land: 'M-22-34c12-6 26-4 30 4s-6 12-16 11-20-9-14-15z',
     craters: [],
   },
+  mars: {
+    radius: 40,
+    fill: '#e2714a',
+    detail: '#b54a2c',
+    craters: [
+      [-15, -14, 8],
+      [13, -20, 4],
+      [10, 11, 11],
+      [-16, 17, 4],
+    ],
+  },
 }
 
 const props = defineProps<{ world: WorldId }>()

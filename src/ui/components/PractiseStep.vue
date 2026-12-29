@@ -1,7 +1,7 @@
 <template>
   <h1 class="title">{{ missing ? 'Quel est le nombre caché ?' : 'Combien ça fait ?' }}</h1>
   <p class="equation question">
-    <span v-if="missing">{{ gap.known }} +</span>
+    <span v-if="missing">{{ gap.known }} {{ gap.sign }}</span>
     <span v-else>{{ written(step.calculation) }} =</span>
     <output class="box" aria-label="Ta réponse">{{ typed || '?' }}</output>
     <span v-if="missing">= {{ gap.total }}</span>
@@ -18,7 +18,7 @@
   </div>
   <template v-if="step.status === 'answering'">
     <Keypad @digit="type" @erase="erase" @submit="submit" />
-    <button type="button" class="link" @click="$emit('help')">Je veux voir la fusée</button>
+    <button type="button" class="link" @click="$emit('help')">Je veux voir {{ picture }}</button>
   </template>
 </template>
 
@@ -34,6 +34,10 @@ const emit = defineEmits<{ answer: [value: number]; help: []; next: [] }>()
 
 const missing = computed(() => props.step.format === 'missing')
 const gap = computed(() => gapOf(props.step.calculation))
+/** Ce que l'aide montre. */
+const picture = computed(() =>
+  props.step.calculation.operator === 'multiply' ? 'le rectangle' : 'la fusée',
+)
 
 const { typed, type, erase, submit: submitTyped } = useTypedNumber()
 const submit = () => submitTyped((value) => emit('answer', value))
