@@ -26,7 +26,7 @@ import {
   type Calculation,
 } from '../../domain/calculation/Calculation'
 import { slideDigits } from '../../domain/calculation/slideDigits'
-import { gapQuestion } from './gapQuestion'
+import { askedQuestion } from './askedQuestion'
 import PlaceTable from './PlaceTable.vue'
 import SwapHint from './SwapHint.vue'
 
@@ -35,8 +35,7 @@ defineEmits<{ retry: [] }>()
 
 const { number, product } = slideDigits(props.calculation)
 const gap = gapOf(props.calculation)
-/** Le calcul comme il a été posé. */
-const question = props.format === 'missing' ? gapQuestion(gap) : written(props.calculation)
+const question = askedQuestion(props.calculation, props.format)
 </script>
 
 <style scoped>

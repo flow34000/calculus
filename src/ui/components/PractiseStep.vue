@@ -1,6 +1,6 @@
 <template>
   <h1 class="title">{{ missing ? 'Quel est le nombre caché ?' : 'Combien ça fait ?' }}</h1>
-  <p class="equation question" :class="{ 'question--long': digits > 2 }">
+  <p class="equation question" :class="{ 'equation--long': maxDigits > 2 }">
     <span v-if="missing">{{ writtenNumber(gap.known) }} {{ gap.sign }}</span>
     <span v-else>{{ written(step.calculation) }} =</span>
     <output class="box" aria-label="Ta réponse">{{ writtenNumber(typed) || '?' }}</output>
@@ -47,8 +47,8 @@ const PICTURES: Record<Strategy, string> = {
 }
 const picture = computed(() => PICTURES[props.step.strategy])
 
-const digits = answerDigits(props.step.strategy)
-const { typed, type, erase, submit: submitTyped } = useTypedNumber(digits)
+const maxDigits = answerDigits(props.step.strategy)
+const { typed, type, erase, submit: submitTyped } = useTypedNumber(maxDigits)
 const submit = () => submitTyped((value) => emit('answer', value))
 </script>
 
@@ -75,15 +75,6 @@ const submit = () => submitTyped((value) => emit('answer', value))
   border: 4px solid var(--cobalt);
   border-radius: 1.125rem;
   background: var(--white);
-}
-
-/* « 999 × ? = 9 990 » tient sur une ligne d'un petit téléphone. */
-.question--long {
-  font-size: min(2.4rem, 8vw);
-}
-
-.question--long .box {
-  min-width: 4.5rem;
 }
 
 .feedback {

@@ -238,7 +238,7 @@ export class Mission {
   }
 
   /**
-   * L'image (fusée ou rectangle) pour découvrir une étoile ou quand il n'y a rien à découper, sinon
+   * L'image (fusée, rectangle ou tableau) pour découvrir une étoile ou quand il n'y a rien à découper, sinon
    * la découpe maligne.
    */
   private understandStep(): Step {
@@ -273,9 +273,9 @@ export class Mission {
    * alternent, un compte commun donnerait toujours le trou au même.
    */
   private nextAsksGap(star: Star): boolean {
-    const counted = isTier(star) ? star.id : ''
-    const asked = this.gapCandidatesAsked.get(counted) ?? 0
-    this.gapCandidatesAsked.set(counted, asked + 1)
+    const countKey = isTier(star) ? star.id : ''
+    const asked = this.gapCandidatesAsked.get(countKey) ?? 0
+    this.gapCandidatesAsked.set(countKey, asked + 1)
     return asked % 2 === 1
   }
 
