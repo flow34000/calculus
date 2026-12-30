@@ -58,7 +58,7 @@ const TITLES: Record<State, string> = {
 }
 const MESSAGES: Record<State, string> = {
   start: '10 fois plus : chaque chiffre glisse d’un rang.',
-  slid: 'La place des unités est vide. Touche-la.',
+  slid: 'Touche la place des unités : elle est vide.',
   done: 'Chaque chiffre vaut 10 fois plus.',
 }
 const message = computed(() => MESSAGES[state.value])
