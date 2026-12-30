@@ -56,4 +56,16 @@ describe('étoiles de paliers à l’écran', () => {
       'Trois chiffres × 10',
     ])
   })
+
+  it.each([
+    { allumées: [], titre: 'Ça chauffe' },
+    { allumées: [TWO_DIGITS], titre: 'Et ça chauffe' },
+  ])('ne parle pas de « calculs » au-dessus des paliers : « $titre »', async (cas) => {
+    const done = mount(MissionDone, {
+      props: { lit: cas.allumées, warm: [THREE_DIGITS], map: '/' },
+      global: await plugins(),
+    })
+
+    expect(done.find('h2').text()).toBe(cas.titre)
+  })
 })

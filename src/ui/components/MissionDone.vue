@@ -6,7 +6,7 @@
     <li v-for="star in lit" :key="starId(star)">{{ solved(star) }}</li>
   </ul>
   <section v-if="warm.length" class="warm">
-    <h2>{{ lit.length ? 'Et ceux-là chauffent' : 'Ces calculs chauffent' }}</h2>
+    <h2>{{ warmTitle }}</h2>
     <ul class="list">
       <li v-for="star in warm" :key="starId(star)">
         <StarIcon state="warm" class="icon" />{{ starName(star) }}
@@ -35,6 +35,12 @@ const title = computed(() => {
   if (props.lit.length === 1) return 'Tu as allumé une étoile'
   if (props.lit.length > 1) return `Tu as allumé ${props.lit.length} étoiles`
   return 'Mission terminée'
+})
+
+const warmTitle = computed(() => {
+  // Un palier n'est pas un calcul : le titre reprend alors les mots de la carte.
+  if (props.warm.some(isTier)) return props.lit.length ? 'Et ça chauffe' : 'Ça chauffe'
+  return props.lit.length ? 'Et ceux-là chauffent' : 'Ces calculs chauffent'
 })
 
 /** Un calcul avec son résultat ; un palier par son nom seul. */

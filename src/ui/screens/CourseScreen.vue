@@ -4,7 +4,7 @@
       <h1 class="title">{{ place.course.title }}</h1>
     </ScreenHeader>
     <p class="count">{{ summary }}</p>
-    <StarMap :stars="stars" :world="place.course.world" />
+    <StarMap :stars="states" :world="place.course.world" />
     <ul class="legend">
       <li v-for="item in LEGEND" :key="item.state">
         <StarIcon :state="item.state" class="icon" />{{ item.label }}
@@ -52,7 +52,7 @@ const props = defineProps<{ place: Place }>()
 const { repository } = useServices()
 const { records, duration: savedDuration } = repository.load()
 
-const stars = computed(() =>
+const states = computed(() =>
   props.place.course.stars.map((star) => starState(records[starId(star)] ?? NEW_RECORD)),
 )
 const summary = computed(() => {

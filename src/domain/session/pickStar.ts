@@ -33,7 +33,7 @@ export function activeStars<S extends Star>(
     return !isKnown(record) && !doneForToday
   })
   if (toLearn.length === 0) return all
-  const started = (c: S) => Math.min(1, recordOf(records, c).streak)
+  const started = (star: S) => Math.min(1, recordOf(records, star).streak)
   const active = toLearn.toSorted((a, b) => started(a) - started(b)).slice(0, ACTIVE_SIZE)
   if (active.length >= MINIMUM_POOL) return active
   const others = all.filter((c) => !active.includes(c))
@@ -45,7 +45,7 @@ function leastRecentlyAsked<S extends Star>(
   all: readonly S[],
   recentKeys: readonly string[],
 ): readonly S[] {
-  const askedAt = (c: S) => recentKeys.lastIndexOf(recentKey(c))
+  const askedAt = (star: S) => recentKeys.lastIndexOf(recentKey(star))
   const oldest = Math.min(...all.map(askedAt))
   return all.filter((c) => askedAt(c) === oldest)
 }
@@ -64,7 +64,7 @@ export function pickStar<S extends Star>(
   const active = activeStars(all, records, today)
   const review = all.filter((c) => recordOf(records, c).touched && !active.includes(c))
   const pool = review.length > 0 && random() < REVIEW_RATE ? review : active
-  const fresh = (c: S) => !recentKeys.includes(recentKey(c))
+  const fresh = (star: S) => !recentKeys.includes(recentKey(star))
   const unasked = pool.some(fresh) ? pool.filter(fresh) : all.filter(fresh)
   const candidates = unasked.length > 0 ? unasked : leastRecentlyAsked(all, recentKeys)
   return candidates[Math.floor(random() * candidates.length)]!

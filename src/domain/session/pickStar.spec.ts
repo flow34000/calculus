@@ -16,7 +16,7 @@ const known: CalculationRecord = {
   lit: true,
 }
 
-describe('choix des calculs', () => {
+describe('choix des étoiles', () => {
   it('travaille 8 calculs à la fois', () => {
     expect(activeStars(all, {}, today).map(calculationId)).toEqual(ids.slice(0, 8))
   })

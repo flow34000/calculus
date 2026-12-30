@@ -86,7 +86,7 @@ const ASKED_WITH_GAP: Record<Strategy, boolean> = {
   cutRows: true,
 }
 const RECENT_SIZE = 4
-/** La part des questions de « s'exercer » données aux calculs d'un autre parcours. */
+/** La part des questions de « s'exercer » données aux étoiles d'un autre parcours. */
 const REVISIT_RATE = 0.25
 
 export const expectedAnswer = (calculation: Calculation, format: Format): number =>
