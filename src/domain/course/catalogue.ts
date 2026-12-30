@@ -130,7 +130,7 @@ export const TIMES_SIX_TO_NINE = {
   revisits: ['timesFive', 'timesThreeFour'],
 } as const satisfies Course
 
-export const TIMES_TEN = {
+export const TIMES_TEN_HUNDRED = {
   id: 'timesTenHundred',
   world: 'mars',
   title: '× 10 et × 100',
@@ -156,7 +156,7 @@ export const CATALOGUE: { readonly [Id in CourseId]: Course & { readonly id: Id 
   timesFive: TIMES_FIVE,
   timesThreeFour: TIMES_THREE_FOUR,
   timesSixToNine: TIMES_SIX_TO_NINE,
-  timesTenHundred: TIMES_TEN,
+  timesTenHundred: TIMES_TEN_HUNDRED,
 }
 
 /** Dans l'ordre d'affichage. */

@@ -29,7 +29,7 @@
 import { computed, ref } from 'vue'
 import { written, writtenNumber, type Calculation } from '../../domain/calculation/Calculation'
 import { slideDigits } from '../../domain/calculation/slideDigits'
-import { PLACE_NAMES } from './placeNames'
+import { freedPlaces, PLACE_NAMES } from './placeNames'
 import PlaceTable from './PlaceTable.vue'
 import SwapHint from './SwapHint.vue'
 
@@ -41,11 +41,7 @@ const { number, by, ranks, product } = slideDigits(props.calculation)
 const slid = ref(0)
 const zeros = ref<number[]>([])
 /** Les colonnes libérées qui attendent encore leur zéro. */
-const empty = computed(() =>
-  PLACE_NAMES.map((name, place) => ({ name: name.toLowerCase(), place })).filter(
-    ({ place }) => place >= PLACE_NAMES.length - ranks && !zeros.value.includes(place),
-  ),
-)
+const empty = computed(() => freedPlaces(ranks).filter((place) => !zeros.value.includes(place)))
 const done = computed(() => empty.value.length === 0)
 
 const title = computed(() => {
@@ -63,7 +59,7 @@ const message = computed(() => {
   }
   if (slid.value < ranks) return 'C’est 10 fois plus. Encore un rang pour 100 fois plus.'
   if (done.value) return `Chaque chiffre vaut ${by} fois plus.`
-  const names = empty.value.map(({ name }) => `des ${name}`)
+  const names = empty.value.map((place) => `des ${PLACE_NAMES[place]!.toLowerCase()}`)
   return names.length > 1
     ? `Touche les places ${names.join(' et ')} : elles sont vides.`
     : `Touche la place ${names[0]} : elle est vide.`

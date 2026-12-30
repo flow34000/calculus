@@ -29,7 +29,7 @@ connexion.
     <td align="center"><img src="docs/captures/couper-les-rangees.png" width="240" alt="Calcul 9 × 7 : 7 rangées de 9 jetons coupées en 5 et 2, soit 45 + 18 = 63"><br>Comprendre : couper les rangées</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/captures/glisser-les-chiffres.png" width="240" alt="Calcul 78 × 100 : les chiffres de 78 ont glissé d’un rang dans le tableau, il en reste un"><br>Comprendre : faire glisser les chiffres</td>
+    <td align="center"><img src="docs/captures/glisser-les-chiffres.png" width="240" alt="Calcul 78 × 100 : les chiffres de 78 ont glissé d’un rang dans le tableau, il reste un rang à faire"><br>Comprendre : faire glisser les chiffres</td>
     <td align="center"><img src="docs/captures/espace-adulte.png" width="240" alt="Espace adulte : exporter, importer et réinitialiser la progression"><br>L'Espace adulte</td>
   </tr>
 </table>
@@ -53,8 +53,8 @@ Les étoiles des captures viennent d'une progression fictive.
 Tout est ouvert dès le début. Chaque parcours a sa carte, son compteur d'étoiles et son test de
 départ.
 
-Dans « × 10 et × 100 », les nombres sont tirés au sort et l'enfant ne les reverra sans doute pas :
-chaque étoile récompense un **palier**, une famille de calculs de même forme (voir
+Dans « × 10 et × 100 », les nombres sont tirés au sort : une étoile par calcul n'aurait pas de sens.
+Chaque étoile récompense un **palier**, une famille de calculs de même forme (voir
 l'[ADR 0005](docs/adr/0005-etoiles-par-palier.md)) : « Deux chiffres × 10 », « Trois chiffres × 10 »,
 « Un chiffre × 100 » et « Deux chiffres × 100 ». Ses résultats vont jusqu'à 9 990.
 
@@ -84,7 +84,7 @@ La mission enchaîne ensuite quatre étapes, trois sur Mars, sans « Voir » : s
 | 4. Faire le point |        |       | Voir les étoiles allumées et les calculs qui chauffent                                                                                                                                                                                                                                                                                |
 
 Dans « × 10 et × 100 », « Comprendre » ne dure que 2 minutes (1 sur une mission de 5) et « S'exercer »
-7 minutes (ou 3 min 30). Le bilan nomme les paliers. Les nombres s'affichent avec l'espace des
+7 minutes (ou 3 min 30). « Faire le point » nomme les paliers. Les nombres s'affichent avec l'espace des
 milliers.
 
 Pendant l'entraînement :
@@ -92,7 +92,8 @@ Pendant l'entraînement :
 - sur la Lune, une addition se pose aussi à trou (« 8 + ? = 13 ») ;
 - sur Mars, le sens du calcul est tiré au sort (7 × 8 ou 8 × 7), et une fois sur deux il se pose
   à trou (« 7 × ? = 56 ») ; aucune division n'est affichée ;
-- dans « × 10 et × 100 », le trou porte toujours sur 10 ou 100 (« 37 × ? = 3 700 ») ;
+- dans « × 10 et × 100 », le trou porte toujours sur 10 ou 100, écrit en second
+  (« 37 × ? = 3 700 ») ;
 - dans « 6 à 9 », environ une question sur quatre reprend un calcul déjà réussi de « Le 5 » ou de
   « 3 et 4 », posé avec son résultat à trouver ;
 - dans « Trouver ce qui manque », la soustraction se pose aussi « 9 + ? = 12 » ;
@@ -106,8 +107,8 @@ Pendant l'entraînement :
 ### Le suivi
 
 Chaque calcul, ou chaque palier, a son étoile : **à découvrir**, **ça chauffe** (réussi au moins une
-fois) ou **je le sais** (3 réussites de suite, sans aide, sur au moins deux jours). Pour un palier, les
-nombres changent d'une réussite à l'autre. En multiplication, 5 × 8 et 8 × 5 partagent la même étoile,
+fois) ou **je le sais** (3 réussites de suite, sans aide, sur au moins deux jours). Un palier s'allume avec la même
+règle, même si les nombres changent d'une question à l'autre. En multiplication, 5 × 8 et 8 × 5 partagent la même étoile,
 et il n'est pas nécessaire de réussir les deux sens : les tables de 3 à 9 tiennent en 28 étoiles
 (voir l'[ADR 0004](docs/adr/0004-tables-en-28-etoiles.md)). Une erreur remet la série à zéro ; une
 étoile allumée le reste.

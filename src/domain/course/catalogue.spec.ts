@@ -6,7 +6,13 @@ import { halfOfTen } from '../calculation/halfOfTen'
 import { makeTen } from '../calculation/makeTen'
 import { missingPart } from '../calculation/missingPart'
 import { slideDigits } from '../calculation/slideDigits'
-import { COURSES, TIMES_FIVE, TIMES_SIX_TO_NINE, TIMES_TEN, TIMES_THREE_FOUR } from './catalogue'
+import {
+  COURSES,
+  TIMES_FIVE,
+  TIMES_SIX_TO_NINE,
+  TIMES_TEN_HUNDRED,
+  TIMES_THREE_FOUR,
+} from './catalogue'
 import { calculationFor, starId, starName } from './Star'
 
 /** Ce qui découpe les calculs de chaque stratégie, et refuse ceux qu'elle ne sait pas traiter. */
@@ -87,13 +93,13 @@ describe('catalogue des parcours', () => {
   })
 
   it('« × 10 et × 100 » a une étoile par palier, sans « voir » ni calcul repris', () => {
-    expect(TIMES_TEN.stars.map(starName)).toEqual([
+    expect(TIMES_TEN_HUNDRED.stars.map(starName)).toEqual([
       'Deux chiffres × 10',
       'Trois chiffres × 10',
       'Un chiffre × 100',
       'Deux chiffres × 100',
     ])
-    expect(TIMES_TEN).toMatchObject({
+    expect(TIMES_TEN_HUNDRED).toMatchObject({
       strategy: 'slideDigits',
       hasSee: false,
       understandMinutes: 2,

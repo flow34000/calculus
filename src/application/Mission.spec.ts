@@ -13,7 +13,7 @@ import {
   SUBTRACTION,
   TIMES_FIVE,
   TIMES_SIX_TO_NINE,
-  TIMES_TEN,
+  TIMES_TEN_HUNDRED,
   TIMES_THREE_FOUR,
   type Course,
 } from '../domain/course/catalogue'
@@ -776,7 +776,7 @@ describe('« 6 à 9 »', () => {
 describe('parcours à paliers', () => {
   it('pose au test de départ une question par palier, enregistrée sous le palier', () => {
     const services = fakeServices()
-    const mission = new Mission(services, TIMES_TEN)
+    const mission = new Mission(services, TIMES_TEN_HUNDRED)
     const asked: string[] = []
     while (mission.step.kind === 'placement') {
       const { calculation, total } = ofKind(mission, 'placement')
@@ -801,7 +801,7 @@ describe('parcours à paliers', () => {
       random: seeded(7),
     }
     services.clock.today = () => day
-    const mission = new Mission(services, { ...TIMES_TEN, stars: [TWO_DIGITS_TIMES_TEN] })
+    const mission = new Mission(services, { ...TIMES_TEN_HUNDRED, stars: [TWO_DIGITS_TIMES_TEN] })
     services.clock.set(1)
     mission.next()
     return { mission, services }
@@ -870,14 +870,15 @@ describe('« × 10 et × 100 »', () => {
   /** Le palier d’un calcul : son multiplicateur et le nombre de chiffres de l’autre facteur. */
   const tierOf = (calculation: Factors) => {
     const by = isSlide(calculation.left) ? calculation.left : calculation.right
-    return `${String(slid(calculation)).length} chiffres × ${by}`
+    const digits = String(slid(calculation)).length
+    return `${digits} ${digits > 1 ? 'chiffres' : 'chiffre'} × ${by}`
   }
-  const TIERS = ['2 chiffres × 10', '3 chiffres × 10', '1 chiffres × 100', '2 chiffres × 100']
+  const TIERS = ['2 chiffres × 10', '3 chiffres × 10', '1 chiffre × 100', '2 chiffres × 100']
 
   /** Les questions de « s’exercer », avec le palier que chacune fait travailler. */
   function asked(random: () => number, count: number) {
     const services = { ...ready(), random }
-    const mission = new Mission(services, TIMES_TEN)
+    const mission = new Mission(services, TIMES_TEN_HUNDRED)
     services.clock.set(1)
     mission.next()
     return Array.from({ length: count }, () => {
@@ -889,7 +890,7 @@ describe('« × 10 et × 100 »', () => {
 
   it('retient au test de départ les réponses justes en 10 secondes au plus', () => {
     const services = fakeServices()
-    const mission = new Mission(services, TIMES_TEN)
+    const mission = new Mission(services, TIMES_TEN_HUNDRED)
     const first = ofKind(mission, 'placement')
     expect(first.total).toBe(4)
     services.clock.set(10 / 60)
@@ -931,7 +932,7 @@ describe('« × 10 et × 100 »', () => {
 
   it('ne repose pas deux fois de suite le même nombre, du test de départ à « s’exercer »', () => {
     const services = fakeServices()
-    const mission = new Mission(services, TIMES_TEN)
+    const mission = new Mission(services, TIMES_TEN_HUNDRED)
     const numbers: number[] = []
     while (mission.step.kind === 'placement') {
       numbers.push(slid(ofKind(mission, 'placement').calculation))
@@ -951,7 +952,7 @@ describe('« × 10 et × 100 »', () => {
   it('ne redonne pas à un palier son dernier nombre, même après les autres paliers', () => {
     // Un hasard fixe tirerait sinon toujours le même nombre.
     const services = fakeServices()
-    const mission = new Mission(services, TIMES_TEN)
+    const mission = new Mission(services, TIMES_TEN_HUNDRED)
     const calculations: Factors[] = []
     while (mission.step.kind === 'placement') {
       calculations.push(ofKind(mission, 'placement').calculation)

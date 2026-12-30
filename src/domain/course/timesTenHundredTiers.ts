@@ -1,4 +1,5 @@
 import { multiplication } from '../calculation/Calculation'
+import type { SlideDigits } from '../calculation/slideDigits'
 import { tier, type Tier } from './Star'
 
 /** Un entier de `min` à `max`, hors ceux à éviter. */
@@ -14,7 +15,13 @@ function drawBetween(
   return allowed[Math.floor(random() * allowed.length)]!
 }
 
-function slidingTier(slug: string, name: string, min: number, max: number, by: 10 | 100): Tier {
+function slidingTier(
+  slug: string,
+  name: string,
+  min: number,
+  max: number,
+  by: SlideDigits['by'],
+): Tier {
   return tier(slug, name, (random, avoid) =>
     multiplication(drawBetween(min, max, random, avoid), by),
   )

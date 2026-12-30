@@ -4,7 +4,7 @@ import { createMemoryHistory } from 'vue-router'
 import { EMPTY_PROGRESS } from '../../application/ports'
 import { fakeServices } from '../../application/testing/fakeServices'
 import { addition } from '../../domain/calculation/Calculation'
-import { TIMES_TEN } from '../../domain/course/catalogue'
+import { TIMES_TEN_HUNDRED } from '../../domain/course/catalogue'
 import {
   THREE_DIGITS_TIMES_TEN,
   TWO_DIGITS_TIMES_TEN,
@@ -17,7 +17,7 @@ import CourseScreen from './CourseScreen.vue'
 import WorldScreen from './WorldScreen.vue'
 
 const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
-const place = PLACES.find((p) => p.course === TIMES_TEN)!
+const place = PLACES.find((p) => p.course === TIMES_TEN_HUNDRED)!
 
 /** Avec le palier à deux chiffres déjà allumé. */
 async function plugins() {
