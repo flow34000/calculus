@@ -34,4 +34,4 @@ Une séance sur un parcours : voir, comprendre, s'exercer, puis faire le point. 
 Les calculs posés avant la première mission d'un parcours, pour repérer ceux que l'enfant sait déjà.
 
 **Stratégie** :
-La manière de décomposer un calcul qu'un parcours enseigne, comme « compléter à 10 » ou « Make 10 ».
+La manière de calculer qu'un parcours enseigne, comme « compléter à 10 » ou « faire glisser les chiffres ».
