@@ -3,9 +3,9 @@
     <h1 class="title">Test de départ</h1>
     <p class="lead">Question {{ step.rank }} sur {{ step.total }}. Réponds si tu sais.</p>
   </div>
-  <p class="equation">
+  <p class="equation" :class="{ 'equation--long': digits > 2 }">
     {{ written(step.calculation) }} =
-    <output class="box" aria-label="Ta réponse">{{ typed || '?' }}</output>
+    <output class="box" aria-label="Ta réponse">{{ writtenNumber(typed) || '?' }}</output>
   </p>
   <Keypad @digit="type" @erase="erase" @submit="submit" />
   <button type="button" class="link" @click="$emit('answer', -1)">Je ne sais pas encore</button>
@@ -13,14 +13,17 @@
 
 <script setup lang="ts">
 import type { Step } from '../../application/Mission'
-import { written } from '../../domain/calculation/Calculation'
+import { written, writtenNumber } from '../../domain/calculation/Calculation'
+import { strategyOf } from '../../domain/calculation/strategy'
+import { answerDigits } from '../answerDigits'
 import { useTypedNumber } from '../composables/useTypedNumber'
 import Keypad from './Keypad.vue'
 
-defineProps<{ step: Extract<Step, { kind: 'placement' }> }>()
+const props = defineProps<{ step: Extract<Step, { kind: 'placement' }> }>()
 const emit = defineEmits<{ answer: [value: number] }>()
 
-const { typed, type, erase, submit: submitTyped } = useTypedNumber()
+const digits = answerDigits(strategyOf(props.step.calculation))
+const { typed, type, erase, submit: submitTyped } = useTypedNumber(digits)
 const submit = () => submitTyped((value) => emit('answer', value))
 </script>
 
@@ -32,6 +35,10 @@ const submit = () => submitTyped((value) => emit('answer', value))
 
 .lead {
   text-align: center;
+}
+
+.equation--long {
+  font-size: min(2.4rem, 8vw);
 }
 
 .box {

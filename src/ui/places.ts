@@ -30,6 +30,7 @@ const COURSE_SLUGS: Record<CourseId, string> = {
   timesFive: 'cinq',
   timesThreeFour: 'trois-quatre',
   timesSixToNine: 'six-neuf',
+  timesTenHundred: 'dix-cent',
 }
 
 export const PLACES: readonly Place[] = COURSES.map((course) => {

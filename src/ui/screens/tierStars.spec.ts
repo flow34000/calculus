@@ -4,8 +4,8 @@ import { createMemoryHistory } from 'vue-router'
 import { EMPTY_PROGRESS } from '../../application/ports'
 import { fakeServices } from '../../application/testing/fakeServices'
 import { addition } from '../../domain/calculation/Calculation'
-import { TIMES_FIVE, type Course } from '../../domain/course/catalogue'
-import { THREE_DIGITS, TWO_DIGITS } from '../../domain/course/testing/tiers'
+import { TIMES_TEN } from '../../domain/course/catalogue'
+import { THREE_DIGITS_TIMES_TEN, TWO_DIGITS_TIMES_TEN } from '../../domain/course/timesTenTiers'
 import MissionDone from '../components/MissionDone.vue'
 import { PLACES, WORLD_PLACES } from '../places'
 import { createAppRouter } from '../router'
@@ -14,14 +14,13 @@ import CourseScreen from './CourseScreen.vue'
 import WorldScreen from './WorldScreen.vue'
 
 const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
-const course: Course = { ...TIMES_FIVE, stars: [TWO_DIGITS, THREE_DIGITS] }
-const place = { ...PLACES.find((p) => p.course.id === course.id)!, course }
+const place = PLACES.find((p) => p.course === TIMES_TEN)!
 
 /** Avec le palier à deux chiffres déjà allumé. */
 async function plugins() {
   const router = createAppRouter(createMemoryHistory())
   await router.push('/')
-  const services = fakeServices({ ...EMPTY_PROGRESS, records: { [TWO_DIGITS.id]: lit } })
+  const services = fakeServices({ ...EMPTY_PROGRESS, records: { [TWO_DIGITS_TIMES_TEN.id]: lit } })
   return { plugins: [router], provide: { [servicesKey]: services } }
 }
 
@@ -46,7 +45,11 @@ describe('étoiles de paliers à l’écran', () => {
 
   it('la fin de mission affiche un palier par son nom, et un calcul avec son résultat', async () => {
     const done = mount(MissionDone, {
-      props: { lit: [TWO_DIGITS, addition(8, 5)], warm: [THREE_DIGITS], map: '/' },
+      props: {
+        lit: [TWO_DIGITS_TIMES_TEN, addition(8, 5)],
+        warm: [THREE_DIGITS_TIMES_TEN],
+        map: '/',
+      },
       global: await plugins(),
     })
 
@@ -59,10 +62,10 @@ describe('étoiles de paliers à l’écran', () => {
 
   it.each([
     { allumées: [], titre: 'Ça chauffe' },
-    { allumées: [TWO_DIGITS], titre: 'Et ça chauffe' },
+    { allumées: [TWO_DIGITS_TIMES_TEN], titre: 'Et ça chauffe' },
   ])('ne parle pas de « calculs » au-dessus des paliers : « $titre »', async (cas) => {
     const done = mount(MissionDone, {
-      props: { lit: cas.allumées, warm: [THREE_DIGITS], map: '/' },
+      props: { lit: cas.allumées, warm: [THREE_DIGITS_TIMES_TEN], map: '/' },
       global: await plugins(),
     })
 

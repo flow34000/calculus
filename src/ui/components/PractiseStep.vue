@@ -1,14 +1,14 @@
 <template>
   <h1 class="title">{{ missing ? 'Quel est le nombre caché ?' : 'Combien ça fait ?' }}</h1>
-  <p class="equation question">
-    <span v-if="missing">{{ gap.known }} {{ gap.sign }}</span>
+  <p class="equation question" :class="{ 'question--long': digits > 2 }">
+    <span v-if="missing">{{ writtenNumber(gap.known) }} {{ gap.sign }}</span>
     <span v-else>{{ written(step.calculation) }} =</span>
-    <output class="box" aria-label="Ta réponse">{{ typed || '?' }}</output>
-    <span v-if="missing">= {{ gap.total }}</span>
+    <output class="box" aria-label="Ta réponse">{{ writtenNumber(typed) || '?' }}</output>
+    <span v-if="missing">= {{ writtenNumber(gap.total) }}</span>
   </p>
   <div class="feedback" aria-live="polite">
     <template v-if="step.status === 'correct'">
-      <span>Oui, c’est {{ expectedAnswer(step.calculation, step.format) }}.</span>
+      <span>Oui, c’est {{ writtenNumber(expectedAnswer(step.calculation, step.format)) }}.</span>
       <button type="button" class="primary action" @click="$emit('next')">Suivant</button>
     </template>
     <template v-else-if="step.status === 'incorrect'">
@@ -25,7 +25,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { expectedAnswer, type Step } from '../../application/Mission'
-import { gapOf, written } from '../../domain/calculation/Calculation'
+import { gapOf, written, writtenNumber } from '../../domain/calculation/Calculation'
+import type { Strategy } from '../../domain/calculation/strategy'
+import { answerDigits } from '../answerDigits'
 import { useTypedNumber } from '../composables/useTypedNumber'
 import Keypad from './Keypad.vue'
 
@@ -35,11 +37,18 @@ const emit = defineEmits<{ answer: [value: number]; help: []; next: [] }>()
 const missing = computed(() => props.step.format === 'missing')
 const gap = computed(() => gapOf(props.step.calculation))
 /** Ce que l'aide montre. */
-const picture = computed(() =>
-  props.step.calculation.operator === 'multiply' ? 'le rectangle' : 'la fusée',
-)
+const PICTURES: Record<Strategy, string> = {
+  makeTen: 'la fusée',
+  downToTen: 'la fusée',
+  missingPart: 'la fusée',
+  halfOfTen: 'le rectangle',
+  cutRows: 'le rectangle',
+  slideDigits: 'le tableau',
+}
+const picture = computed(() => PICTURES[props.step.strategy])
 
-const { typed, type, erase, submit: submitTyped } = useTypedNumber()
+const digits = answerDigits(props.step.strategy)
+const { typed, type, erase, submit: submitTyped } = useTypedNumber(digits)
 const submit = () => submitTyped((value) => emit('answer', value))
 </script>
 
@@ -66,6 +75,15 @@ const submit = () => submitTyped((value) => emit('answer', value))
   border: 4px solid var(--cobalt);
   border-radius: 1.125rem;
   background: var(--white);
+}
+
+/* « 999 × ? = 9 990 » tient sur une ligne d'un petit téléphone. */
+.question--long {
+  font-size: min(2.4rem, 8vw);
+}
+
+.question--long .box {
+  min-width: 4.5rem;
 }
 
 .feedback {

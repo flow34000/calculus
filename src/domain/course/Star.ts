@@ -5,8 +5,11 @@ export interface Tier {
   /** La clé sous laquelle sa progression est enregistrée : la changer ferait perdre son étoile. */
   readonly id: string
   readonly name: string
-  /** Un calcul de la famille. `random` renvoie un nombre dans [0, 1[. */
-  readonly draw: (random: () => number) => Calculation
+  /**
+   * Un calcul de la famille : le nombre tiré à gauche, celui qu'un trou cache à droite. `random`
+   * renvoie un nombre dans [0, 1[, et `avoid` est le nombre à ne pas tirer.
+   */
+  readonly draw: (random: () => number, avoid?: number) => Calculation
 }
 
 /** Ce qui porte une étoile d'un parcours. */
@@ -34,8 +37,8 @@ export function recentKey(star: Star): string {
 }
 
 /** Le calcul à poser pour une étoile : le sien, ou un calcul tiré de sa famille. */
-export function calculationFor(star: Star, random: () => number): Calculation {
-  return isTier(star) ? star.draw(random) : star
+export function calculationFor(star: Star, random: () => number, avoid?: number): Calculation {
+  return isTier(star) ? star.draw(random, avoid) : star
 }
 
 /** « Deux chiffres × 10 » pour un palier, « 8 + 5 » pour un calcul. */

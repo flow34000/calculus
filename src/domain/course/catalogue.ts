@@ -2,6 +2,7 @@ import { crossingTenAdditions, crossingTenSubtractions } from '../calculation/cr
 import { strategyOf, type Strategy } from '../calculation/strategy'
 import { fiveTimes, sixToNineTimes, threeAndFourTimes } from '../calculation/tables'
 import type { Star } from './Star'
+import { THREE_DIGITS_TIMES_TEN, TWO_DIGITS_TIMES_TEN } from './timesTenTiers'
 
 export type WorldId = 'moon' | 'earth' | 'mars'
 export type CourseId =
@@ -11,6 +12,7 @@ export type CourseId =
   | 'timesFive'
   | 'timesThreeFour'
   | 'timesSixToNine'
+  | 'timesTenHundred'
 
 /** Un thème qui regroupe des parcours. */
 export interface World {
@@ -123,6 +125,20 @@ export const TIMES_SIX_TO_NINE = {
   revisits: ['timesFive', 'timesThreeFour'],
 } as const satisfies Course
 
+/** « × 10 » pour l'instant : les paliers × 100 le rejoignent (ADR 0005). */
+export const TIMES_TEN = {
+  id: 'timesTenHundred',
+  world: 'mars',
+  title: '× 10 et × 100',
+  stars: [TWO_DIGITS_TIMES_TEN, THREE_DIGITS_TIMES_TEN],
+  strategy: 'slideDigits',
+  hasSee: false,
+  understandMinutes: 2,
+  // Aucune cadence attendue n'a été trouvée dans le programme : un seuil à ajuster à l'usage.
+  fluentWithinMs: 10_000,
+  revisits: [],
+} as const satisfies Course
+
 /** Chaque parcours, décrit une seule fois. */
 export const CATALOGUE: { readonly [Id in CourseId]: Course & { readonly id: Id } } = {
   addition: ADDITION,
@@ -131,6 +147,7 @@ export const CATALOGUE: { readonly [Id in CourseId]: Course & { readonly id: Id 
   timesFive: TIMES_FIVE,
   timesThreeFour: TIMES_THREE_FOUR,
   timesSixToNine: TIMES_SIX_TO_NINE,
+  timesTenHundred: TIMES_TEN,
 }
 
 /** Dans l'ordre d'affichage. */
