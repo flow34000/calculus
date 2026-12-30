@@ -6,9 +6,9 @@
     :first="number"
     :reason="`on fait glisser les chiffres de ${writtenNumber(number)}`"
   />
-  <PlaceTable :number="number" slid zero />
+  <PlaceTable :number="number" :slid="ranks" :zeros="freed" />
   <div class="card">
-    <p>Les chiffres de {{ writtenNumber(number) }} ont glissé d’un rang.</p>
+    <p>Les chiffres de {{ writtenNumber(number) }} ont glissé {{ distance }}.</p>
     <p class="result">{{ written(calculation) }} = {{ writtenNumber(product) }}</p>
     <p v-if="format === 'missing'">
       Dans {{ question }}, le nombre caché est {{ writtenNumber(gap.hidden) }}.
@@ -27,13 +27,17 @@ import {
 } from '../../domain/calculation/Calculation'
 import { slideDigits } from '../../domain/calculation/slideDigits'
 import { askedQuestion } from './askedQuestion'
+import { PLACE_NAMES } from './placeNames'
 import PlaceTable from './PlaceTable.vue'
 import SwapHint from './SwapHint.vue'
 
 const props = defineProps<{ calculation: Calculation; format: Format }>()
 defineEmits<{ retry: [] }>()
 
-const { number, product } = slideDigits(props.calculation)
+const { number, ranks, product } = slideDigits(props.calculation)
+/** Les colonnes libérées, chacune avec son zéro. */
+const freed = PLACE_NAMES.map((_, place) => place).slice(-ranks)
+const distance = ranks > 1 ? 'de deux rangs' : 'd’un rang'
 const gap = gapOf(props.calculation)
 const question = askedQuestion(props.calculation, props.format)
 </script>

@@ -7,12 +7,20 @@ describe('faire glisser les chiffres', () => {
   it.each([multiplication(37, 10), multiplication(10, 37)])(
     'fait glisser le nombre qui n’est pas 10, quel que soit le sens posé : %o',
     (calculation) => {
-      expect(slideDigits(calculation)).toEqual({ number: 37, product: 370 })
+      expect(slideDigits(calculation)).toEqual({ number: 37, ranks: 1, by: 10, product: 370 })
       expect(strategyOf(calculation)).toBe('slideDigits')
     },
   )
 
-  it('refuse une multiplication sans 10', () => {
+  it.each([multiplication(37, 100), multiplication(100, 37)])(
+    'fait glisser de deux rangs pour × 100 : %o',
+    (calculation) => {
+      expect(slideDigits(calculation)).toEqual({ number: 37, ranks: 2, by: 100, product: 3700 })
+      expect(strategyOf(calculation)).toBe('slideDigits')
+    },
+  )
+
+  it('refuse une multiplication sans 10 ni 100', () => {
     expect(() => slideDigits(multiplication(7, 8))).toThrow(RangeError)
   })
 })

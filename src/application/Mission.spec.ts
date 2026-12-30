@@ -21,7 +21,7 @@ import { starId } from '../domain/course/Star'
 import { expectedAnswer, Mission, type Step } from './Mission'
 import { EMPTY_PROGRESS, type Progress } from './ports'
 import { fakeServices } from './testing/fakeServices'
-import { TWO_DIGITS_TIMES_TEN } from '../domain/course/timesTenTiers'
+import { TWO_DIGITS_TIMES_TEN } from '../domain/course/timesTenHundredTiers'
 
 const tested = () =>
   fakeServices({
@@ -780,15 +780,17 @@ describe('parcours à paliers', () => {
     const asked: string[] = []
     while (mission.step.kind === 'placement') {
       const { calculation, total } = ofKind(mission, 'placement')
-      expect(total).toBe(2)
+      expect(total).toBe(4)
       asked.push(written(calculation))
       mission.answer(resultOf(calculation))
     }
 
-    expect(asked).toEqual(['55 × 10', '550 × 10'])
+    expect(asked).toEqual(['55 × 10', '550 × 10', '6 × 100', '55 × 100'])
     expect(Object.keys(services.repository.load().records)).toEqual([
       'palier:deux-chiffres-x10',
       'palier:trois-chiffres-x10',
+      'palier:un-chiffre-x100',
+      'palier:deux-chiffres-x100',
     ])
   })
 
@@ -861,8 +863,16 @@ describe('durée de « comprendre »', () => {
 describe('« × 10 et × 100 »', () => {
   const ready = () => fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['timesTenHundred'] })
 
-  /** Le nombre qui glisse : le facteur qui n’est pas 10. */
-  const slid = ({ left, right }: { left: number; right: number }) => (left === 10 ? right : left)
+  type Factors = { left: number; right: number }
+  const isSlide = (factor: number) => factor === 10 || factor === 100
+  /** Le nombre qui glisse : le facteur qui n’est ni 10 ni 100. */
+  const slid = ({ left, right }: Factors) => (isSlide(left) ? right : left)
+  /** Le palier d’un calcul : son multiplicateur et le nombre de chiffres de l’autre facteur. */
+  const tierOf = (calculation: Factors) => {
+    const by = isSlide(calculation.left) ? calculation.left : calculation.right
+    return `${String(slid(calculation)).length} chiffres × ${by}`
+  }
+  const TIERS = ['2 chiffres × 10', '3 chiffres × 10', '1 chiffres × 100', '2 chiffres × 100']
 
   /** Les questions de « s’exercer », avec le palier que chacune fait travailler. */
   function asked(random: () => number, count: number) {
@@ -873,8 +883,7 @@ describe('« × 10 et × 100 »', () => {
     return Array.from({ length: count }, () => {
       const step = ofKind(mission, 'practise')
       mission.next()
-      const tier = slid(step.calculation) < 100 ? 'deux chiffres' : 'trois chiffres'
-      return { ...step, tier }
+      return { ...step, tier: tierOf(step.calculation) }
     })
   }
 
@@ -882,12 +891,14 @@ describe('« × 10 et × 100 »', () => {
     const services = fakeServices()
     const mission = new Mission(services, TIMES_TEN)
     const first = ofKind(mission, 'placement')
-    expect(first.total).toBe(2)
+    expect(first.total).toBe(4)
     services.clock.set(10 / 60)
     mission.answer(resultOf(first.calculation))
     const second = ofKind(mission, 'placement')
     services.clock.set(20.1 / 60)
     mission.answer(resultOf(second.calculation))
+    mission.answer(0)
+    mission.answer(0)
 
     const { records } = services.repository.load()
     expect(Object.keys(records)).toEqual(['palier:deux-chiffres-x10'])
@@ -899,21 +910,20 @@ describe('« × 10 et × 100 »', () => {
     const [kept] = asked(() => 0.9, 1)
     const [swapped] = asked(() => 0.2, 1)
 
-    expect(kept!.calculation.right).toBe(10)
-    expect(swapped!.calculation.left).toBe(10)
+    expect(isSlide(kept!.calculation.right)).toBe(true)
+    expect(isSlide(swapped!.calculation.left)).toBe(true)
   })
 
-  it('cherche toujours 10 dans un calcul à trou, quel que soit le hasard', () => {
-    const gaps = asked(() => 0.2, 8).filter((step) => step.format === 'missing')
+  it('cherche toujours 10 ou 100 dans un calcul à trou, quel que soit le hasard', () => {
+    const gaps = asked(() => 0.2, 16).filter((step) => step.format === 'missing')
 
-    expect(gaps.length).toBeGreaterThan(0)
-    expect(gaps.map((step) => step.calculation.right)).toEqual(gaps.map(() => 10))
+    expect(new Set(gaps.map((step) => step.calculation.right))).toEqual(new Set([10, 100]))
   })
 
   it('pose à chaque palier une fois sur deux le calcul à trou', () => {
-    const questions = asked(seeded(7), 8)
+    const questions = asked(seeded(7), 16)
 
-    for (const tier of ['deux chiffres', 'trois chiffres']) {
+    for (const tier of TIERS) {
       const formats = questions.filter((q) => q.tier === tier).map((q) => q.format)
       expect(formats).toEqual(['result', 'missing', 'result', 'missing'])
     }
@@ -936,5 +946,29 @@ describe('« × 10 et × 100 »', () => {
     }
 
     expect(numbers.filter((number, i) => number === numbers[i - 1])).toEqual([])
+  })
+
+  it('ne redonne pas à un palier son dernier nombre, même après les autres paliers', () => {
+    // Un hasard fixe tirerait sinon toujours le même nombre.
+    const services = fakeServices()
+    const mission = new Mission(services, TIMES_TEN)
+    const calculations: Factors[] = []
+    while (mission.step.kind === 'placement') {
+      calculations.push(ofKind(mission, 'placement').calculation)
+      mission.answer(0)
+    }
+    calculations.push(ofKind(mission, 'understand').calculation)
+    services.clock.set(1)
+    mission.next()
+    for (let question = 0; question < 12; question++) {
+      calculations.push(ofKind(mission, 'practise').calculation)
+      mission.next()
+    }
+
+    for (const tier of TIERS) {
+      const numbers = calculations.filter((c) => tierOf(c) === tier).map(slid)
+      expect(numbers.length).toBeGreaterThanOrEqual(4)
+      expect(numbers.filter((number, i) => number === numbers[i - 1])).toEqual([])
+    }
   })
 })

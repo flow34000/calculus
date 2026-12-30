@@ -1,5 +1,5 @@
 <template>
-  <h1 class="title">{{ TITLES[state] }}</h1>
+  <h1 class="title">{{ title }}</h1>
   <p class="equation">{{ written(calculation) }}</p>
   <SwapHint
     :calculation="calculation"
@@ -8,30 +8,19 @@
   />
   <PlaceTable
     :number="number"
-    :slid="state !== 'start'"
-    :zero="state === 'done'"
-    @fill="state = 'done'"
+    :slid="slid"
+    :zeros="zeros"
+    :fillable="slid === ranks"
+    @fill="zeros.push($event)"
   />
   <div class="card" aria-live="polite">
     <span>{{ message }}</span>
     <span class="result">{{ rewriting }}</span>
   </div>
-  <button
-    v-if="state === 'start'"
-    key="slide"
-    type="button"
-    class="primary"
-    @click="state = 'slid'"
-  >
+  <button v-if="slid < ranks" key="slide" type="button" class="primary" @click="slid++">
     Glisser d’un rang
   </button>
-  <button
-    v-else-if="state === 'done'"
-    key="next"
-    type="button"
-    class="primary"
-    @click="$emit('next')"
-  >
+  <button v-else-if="done" key="next" type="button" class="primary" @click="$emit('next')">
     Continuer
   </button>
 </template>
@@ -40,30 +29,48 @@
 import { computed, ref } from 'vue'
 import { written, writtenNumber, type Calculation } from '../../domain/calculation/Calculation'
 import { slideDigits } from '../../domain/calculation/slideDigits'
+import { PLACE_NAMES } from './placeNames'
 import PlaceTable from './PlaceTable.vue'
 import SwapHint from './SwapHint.vue'
-
-type State = 'start' | 'slid' | 'done'
 
 const props = defineProps<{ calculation: Calculation }>()
 defineEmits<{ next: [] }>()
 
-const { number, product } = slideDigits(props.calculation)
-const state = ref<State>('start')
+const { number, by, ranks, product } = slideDigits(props.calculation)
+/** Les rangs déjà glissés, puis les colonnes qui ont reçu leur zéro. */
+const slid = ref(0)
+const zeros = ref<number[]>([])
+/** Les colonnes libérées qui attendent encore leur zéro. */
+const empty = computed(() =>
+  PLACE_NAMES.map((name, place) => ({ name: name.toLowerCase(), place })).filter(
+    ({ place }) => place >= PLACE_NAMES.length - ranks && !zeros.value.includes(place),
+  ),
+)
+const done = computed(() => empty.value.length === 0)
 
-const TITLES: Record<State, string> = {
-  start: 'Fais glisser les chiffres',
-  slid: 'Une place est libre',
-  done: 'Les chiffres ont glissé',
-}
-const MESSAGES: Record<State, string> = {
-  start: '10 fois plus : chaque chiffre glisse d’un rang.',
-  slid: 'Touche la place des unités : elle est vide.',
-  done: 'Chaque chiffre vaut 10 fois plus.',
-}
-const message = computed(() => MESSAGES[state.value])
+const title = computed(() => {
+  if (slid.value === 0) return 'Fais glisser les chiffres'
+  if (slid.value < ranks) return 'Encore un rang'
+  if (done.value) return 'Les chiffres ont glissé'
+  return empty.value.length > 1 ? 'Deux places sont libres' : 'Une place est libre'
+})
+
+const message = computed(() => {
+  if (slid.value === 0) {
+    return by === 100
+      ? '100 fois plus : 10 fois plus, puis encore 10 fois plus.'
+      : '10 fois plus : chaque chiffre glisse d’un rang.'
+  }
+  if (slid.value < ranks) return 'C’est 10 fois plus. Encore un rang pour 100 fois plus.'
+  if (done.value) return `Chaque chiffre vaut ${by} fois plus.`
+  const names = empty.value.map(({ name }) => `des ${name}`)
+  return names.length > 1
+    ? `Touche les places ${names.join(' et ')} : elles sont vides.`
+    : `Touche la place ${names[0]} : elle est vide.`
+})
+
 const rewriting = computed(
-  () => `${written(props.calculation)} = ${state.value === 'done' ? writtenNumber(product) : '?'}`,
+  () => `${written(props.calculation)} = ${done.value ? writtenNumber(product) : '?'}`,
 )
 </script>
 

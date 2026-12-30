@@ -22,6 +22,7 @@ const buttons = (step: VueWrapper) =>
   step.findAll('button').map((b) => b.attributes('aria-label') ?? b.text())
 
 const FREE = 'Place libre des unités : mettre un zéro'
+const FREE_TENS = 'Place libre des dizaines : mettre un zéro'
 
 describe('Comprendre avec le glisse-nombres', () => {
   it('fait glisser les chiffres d’un rang, puis placer le zéro', async () => {
@@ -74,6 +75,60 @@ describe('Comprendre avec le glisse-nombres', () => {
   })
 })
 
+describe('Comprendre × 100 avec le glisse-nombres', () => {
+  it('fait glisser deux fois d’un rang, puis placer deux zéros', async () => {
+    const step = show(multiplication(37, 100))
+    expect(digits(step)).toEqual(['', '', '3', '7'])
+    expect(step.text()).toContain('100 fois plus : 10 fois plus, puis encore 10 fois plus.')
+
+    await press(step, 'Glisser d’un rang')
+    expect(digits(step)).toEqual(['', '3', '7', ''])
+    // Les zéros attendent que les chiffres aient fini de glisser.
+    expect(buttons(step)).toEqual(['Glisser d’un rang'])
+    expect(step.text()).toContain('Encore un rang pour 100 fois plus.')
+
+    await press(step, 'Glisser d’un rang')
+    expect(digits(step)).toEqual(['3', '7', '', ''])
+    expect(buttons(step)).toEqual([FREE_TENS, FREE])
+    expect(step.text()).toContain(
+      'Touche les places des dizaines et des unités : elles sont vides.',
+    )
+    expect(step.text()).toContain('37 × 100 = ?')
+
+    await press(step, FREE)
+    expect(digits(step)).toEqual(['3', '7', '', '0'])
+    expect(buttons(step)).toEqual([FREE_TENS])
+    expect(step.text()).toContain('Touche la place des dizaines : elle est vide.')
+
+    await press(step, FREE_TENS)
+    expect(digits(step)).toEqual(['3', '7', '0', '0'])
+    expect(step.text()).toContain('Chaque chiffre vaut 100 fois plus.')
+    expect(step.text()).toContain('37 × 100 = 3\u00a0700')
+    expect(buttons(step)).toEqual(['Continuer'])
+  })
+
+  it('tient le plus grand résultat dans ses quatre colonnes', async () => {
+    const step = show(multiplication(99, 100))
+
+    await press(step, 'Glisser d’un rang')
+    await press(step, 'Glisser d’un rang')
+    await press(step, FREE_TENS)
+    await press(step, FREE)
+
+    expect(digits(step)).toEqual(['9', '9', '0', '0'])
+    expect(step.text()).toContain('99 × 100 = 9\u00a0900')
+  })
+
+  it('fait glisser le nombre qui n’est pas 100, et le dit', () => {
+    const step = show(multiplication(100, 7))
+
+    expect(step.text()).toContain(
+      '100 × 7, c’est pareil que 7 × 100 : on fait glisser les chiffres de 7.',
+    )
+    expect(digits(step)).toEqual(['', '', '', '7'])
+  })
+})
+
 describe('aide du glisse-nombres', () => {
   const help = (format: 'result' | 'missing', calculation = multiplication(37, 10)) =>
     mount(SlideHelpStep, { props: { calculation, format } })
@@ -94,5 +149,14 @@ describe('aide du glisse-nombres', () => {
 
     expect(step.find('.equation').text()).toBe('999 × ? = 9\u00a0990')
     expect(step.text()).toContain('Dans 999 × ? = 9\u00a0990, le nombre caché est 10.')
+  })
+
+  it('montre pour × 100 le tableau glissé de deux rangs', () => {
+    const step = help('missing', multiplication(37, 100))
+
+    expect(digits(step)).toEqual(['3', '7', '0', '0'])
+    expect(step.text()).toContain('Les chiffres de 37 ont glissé de deux rangs.')
+    expect(step.text()).toContain('Dans 37 × ? = 3\u00a0700, le nombre caché est 100.')
+    expect(buttons(step)).toEqual(['Je le refais'])
   })
 })

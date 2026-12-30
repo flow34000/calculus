@@ -87,7 +87,12 @@ describe('catalogue des parcours', () => {
   })
 
   it('« × 10 et × 100 » a une étoile par palier, sans « voir » ni calcul repris', () => {
-    expect(TIMES_TEN.stars.map(starName)).toEqual(['Deux chiffres × 10', 'Trois chiffres × 10'])
+    expect(TIMES_TEN.stars.map(starName)).toEqual([
+      'Deux chiffres × 10',
+      'Trois chiffres × 10',
+      'Un chiffre × 100',
+      'Deux chiffres × 100',
+    ])
     expect(TIMES_TEN).toMatchObject({
       strategy: 'slideDigits',
       hasSee: false,

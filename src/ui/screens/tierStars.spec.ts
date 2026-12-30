@@ -5,7 +5,10 @@ import { EMPTY_PROGRESS } from '../../application/ports'
 import { fakeServices } from '../../application/testing/fakeServices'
 import { addition } from '../../domain/calculation/Calculation'
 import { TIMES_TEN } from '../../domain/course/catalogue'
-import { THREE_DIGITS_TIMES_TEN, TWO_DIGITS_TIMES_TEN } from '../../domain/course/timesTenTiers'
+import {
+  THREE_DIGITS_TIMES_TEN,
+  TWO_DIGITS_TIMES_TEN,
+} from '../../domain/course/timesTenHundredTiers'
 import MissionDone from '../components/MissionDone.vue'
 import { PLACES, WORLD_PLACES } from '../places'
 import { createAppRouter } from '../router'
@@ -28,9 +31,11 @@ describe('étoiles de paliers à l’écran', () => {
   it('la carte d’un parcours a une étoile par palier', async () => {
     const screen = mount(CourseScreen, { props: { place }, global: await plugins() })
 
-    expect(screen.text()).toContain('1 étoile allumée sur 2')
+    expect(screen.text()).toContain('1 étoile allumée sur 4')
     expect(screen.findAll('[data-star]').map((s) => s.attributes('data-star'))).toEqual([
       'known',
+      'new',
+      'new',
       'new',
     ])
   })
@@ -40,7 +45,7 @@ describe('étoiles de paliers à l’écran', () => {
 
     const screen = mount(WorldScreen, { props: { world }, global: await plugins() })
 
-    expect(screen.text()).toContain('1 étoile allumée sur 2')
+    expect(screen.text()).toContain('1 étoile allumée sur 4')
   })
 
   it('la fin de mission affiche un palier par son nom, et un calcul avec son résultat', async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { addition } from '../calculation/Calculation'
-import { THREE_DIGITS_TIMES_TEN, TWO_DIGITS_TIMES_TEN } from '../course/timesTenTiers'
+import { THREE_DIGITS_TIMES_TEN, TWO_DIGITS_TIMES_TEN } from '../course/timesTenHundredTiers'
 import { countLit } from './countLit'
 
 describe('compteur d’étoiles', () => {

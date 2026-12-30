@@ -110,8 +110,10 @@ export class Mission {
   private recentKeys: string[] = []
   /** Les questions qui pouvaient se poser à trou : par palier, et ensemble pour les calculs. */
   private readonly gapCandidatesAsked = new Map<string, number>()
-  /** Le dernier nombre tiré d'un palier, pour ne pas le reposer aussitôt. */
+  /** Le dernier nombre tiré, tous paliers réunis, pour ne pas le reposer aussitôt. */
   private lastDrawn: number | undefined
+  /** Et celui de chaque palier, pour ne pas le lui redonner au tour suivant. */
+  private readonly lastDrawnByTier = new Map<string, number>()
   private pictureWasLast = false
   private questions = 0
   private current: Step
@@ -309,9 +311,13 @@ export class Mission {
    */
   private pose(star: Star, format: Format = 'result'): Calculation {
     const { random } = this.services
-    const calculation = calculationFor(star, random, this.lastDrawn)
-    if (!isTier(star)) return inEitherOrder(calculation, random)
+    if (!isTier(star)) return inEitherOrder(calculationFor(star, random), random)
+    const avoid = [this.lastDrawn, this.lastDrawnByTier.get(star.id)].filter(
+      (number) => number !== undefined,
+    )
+    const calculation = calculationFor(star, random, avoid)
     this.lastDrawn = calculation.left
+    this.lastDrawnByTier.set(star.id, calculation.left)
     return format === 'missing' ? calculation : inEitherOrder(calculation, random)
   }
 

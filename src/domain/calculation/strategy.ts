@@ -1,6 +1,6 @@
 import { resultOf, type Calculation, type Operator } from './Calculation'
 import { isByFive } from './halfOfTen'
-import { isByTen } from './slideDigits'
+import { isByTenOrHundred } from './slideDigits'
 import { isFromTables } from './tables'
 
 export type Strategy =
@@ -16,7 +16,7 @@ const STRATEGIES: Record<Operator, (calculation: Calculation) => Strategy> = {
   subtract: (calculation) =>
     calculation.right > resultOf(calculation) ? 'missingPart' : 'downToTen',
   multiply: (calculation) => {
-    if (isByTen(calculation)) return 'slideDigits'
+    if (isByTenOrHundred(calculation)) return 'slideDigits'
     if (!isFromTables(calculation)) {
       throw new RangeError('Aucune stratégie pour cette multiplication')
     }

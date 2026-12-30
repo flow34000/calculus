@@ -10,19 +10,21 @@
     </thead>
     <tbody>
       <tr>
-        <td v-for="(digit, place) in digits" :key="place">
+        <td v-for="(cell, place) in cells" :key="place">
           <button
-            v-if="place === free"
+            v-if="cell.kind === 'free'"
             type="button"
             class="free"
-            aria-label="Place libre des unités : mettre un zéro"
-            @click="$emit('fill')"
+            :aria-label="`Place libre des ${PLACE_NAMES[place]!.toLowerCase()} : mettre un zéro`"
+            @click="$emit('fill', place)"
           />
+          <!-- La clé relance l'animation à chaque rang. -->
           <span
-            v-else-if="digit"
+            v-else
+            :key="cell.kind === 'digit' ? slid : 'zero'"
             class="digit"
-            :class="{ 'digit--slid': slid && place !== UNITS }"
-            >{{ digit }}</span
+            :class="{ 'digit--slid': cell.kind === 'digit' && slid > 0 }"
+            >{{ cell.text }}</span
           >
         </td>
       </tr>
@@ -32,28 +34,34 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { PLACE_NAMES } from './placeNames'
 
-const PLACE_NAMES = ['Milliers', 'Centaines', 'Dizaines', 'Unités']
-const UNITS = PLACE_NAMES.length - 1
+/** Une colonne : un chiffre du nombre, une place libre à toucher, ou un texte sans animation. */
+type Cell = { kind: 'digit' | 'zero' | 'empty'; text: string } | { kind: 'free' }
 
 const props = defineProps<{
   number: number
-  /** Les chiffres ont glissé d'un rang vers la gauche : les unités sont libres. */
-  slid?: boolean
-  /** La place libre a reçu son zéro. */
-  zero?: boolean
+  /** De combien de rangs les chiffres ont glissé vers la gauche. */
+  slid: number
+  /** Les colonnes libérées qui ont reçu leur zéro, des milliers (0) aux unités (3). */
+  zeros: readonly number[]
+  /** Les places libres attendent leur zéro. */
+  fillable?: boolean
 }>()
-defineEmits<{ fill: [] }>()
+defineEmits<{ fill: [place: number] }>()
 
-/** Un chiffre par colonne, des milliers aux unités ; rien à gauche du nombre. */
-const digits = computed(() => {
-  const shown = `${props.number}${props.slid ? (props.zero ? '0' : ' ') : ''}`
-  return shown
-    .padStart(PLACE_NAMES.length)
-    .split('')
-    .map((digit) => digit.trim())
+/** Des milliers aux unités : rien à gauche du nombre, les places libérées à sa droite. */
+const cells = computed<Cell[]>(() => {
+  const number = String(props.number)
+  const end = PLACE_NAMES.length - props.slid
+  const start = end - number.length
+  return PLACE_NAMES.map((_, place) => {
+    if (place >= start && place < end) return { kind: 'digit', text: number[place - start]! }
+    if (place < end) return { kind: 'empty', text: '' }
+    if (props.zeros.includes(place)) return { kind: 'zero', text: '0' }
+    return props.fillable ? { kind: 'free' } : { kind: 'empty', text: '' }
+  })
 })
-const free = computed(() => (props.slid && !props.zero ? UNITS : -1))
 </script>
 
 <style scoped>
@@ -89,7 +97,7 @@ td {
   animation: slide 0.6s ease-out;
 }
 
-/* Chaque chiffre du nombre arrive de la colonne à sa droite ; le zéro, lui, est posé sur place. */
+/* Chaque chiffre du nombre arrive de la colonne à sa droite ; un zéro est posé sur place. */
 @keyframes slide {
   from {
     transform: translateX(150%);

@@ -2,7 +2,12 @@ import { crossingTenAdditions, crossingTenSubtractions } from '../calculation/cr
 import { strategyOf, type Strategy } from '../calculation/strategy'
 import { fiveTimes, sixToNineTimes, threeAndFourTimes } from '../calculation/tables'
 import type { Star } from './Star'
-import { THREE_DIGITS_TIMES_TEN, TWO_DIGITS_TIMES_TEN } from './timesTenTiers'
+import {
+  ONE_DIGIT_TIMES_HUNDRED,
+  THREE_DIGITS_TIMES_TEN,
+  TWO_DIGITS_TIMES_HUNDRED,
+  TWO_DIGITS_TIMES_TEN,
+} from './timesTenHundredTiers'
 
 export type WorldId = 'moon' | 'earth' | 'mars'
 export type CourseId =
@@ -125,12 +130,16 @@ export const TIMES_SIX_TO_NINE = {
   revisits: ['timesFive', 'timesThreeFour'],
 } as const satisfies Course
 
-/** « × 10 » pour l'instant : les paliers × 100 le rejoignent (ADR 0005). */
 export const TIMES_TEN = {
   id: 'timesTenHundred',
   world: 'mars',
   title: '× 10 et × 100',
-  stars: [TWO_DIGITS_TIMES_TEN, THREE_DIGITS_TIMES_TEN],
+  stars: [
+    TWO_DIGITS_TIMES_TEN,
+    THREE_DIGITS_TIMES_TEN,
+    ONE_DIGIT_TIMES_HUNDRED,
+    TWO_DIGITS_TIMES_HUNDRED,
+  ],
   strategy: 'slideDigits',
   hasSee: false,
   understandMinutes: 2,
