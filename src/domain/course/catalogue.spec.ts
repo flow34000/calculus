@@ -5,11 +5,18 @@ import { downToTen } from '../calculation/downToTen'
 import { halfOfTen } from '../calculation/halfOfTen'
 import { makeTen } from '../calculation/makeTen'
 import { missingPart } from '../calculation/missingPart'
-import { COURSES, TIMES_FIVE, TIMES_SIX_TO_NINE, TIMES_THREE_FOUR } from './catalogue'
-import { calculationFor, starId } from './Star'
+import { slideDigits } from '../calculation/slideDigits'
+import {
+  COURSES,
+  TIMES_FIVE,
+  TIMES_SIX_TO_NINE,
+  TIMES_TEN_HUNDRED,
+  TIMES_THREE_FOUR,
+} from './catalogue'
+import { calculationFor, starId, starName } from './Star'
 
 /** Ce qui découpe les calculs de chaque stratégie, et refuse ceux qu'elle ne sait pas traiter. */
-const DECOMPOSE = { makeTen, downToTen, missingPart, halfOfTen, cutRows }
+const DECOMPOSE = { makeTen, downToTen, missingPart, halfOfTen, cutRows, slideDigits }
 
 describe('catalogue des parcours', () => {
   it.each(COURSES)('$id : sa stratégie vaut pour chacun de ses calculs', (course) => {
@@ -28,6 +35,7 @@ describe('catalogue des parcours', () => {
       ['mars', 'Le 5'],
       ['mars', '3 et 4'],
       ['mars', '6 à 9'],
+      ['mars', '× 10 et × 100'],
     ])
   })
 
@@ -65,8 +73,8 @@ describe('catalogue des parcours', () => {
     expect(calculations).not.toEqual(calculations.toSorted())
   })
 
-  it('les parcours de Mars couvrent les 28 étoiles des tables de 3 à 9, une seule fois', () => {
-    const stars = COURSES.filter(({ world }) => world === 'mars').flatMap((course) =>
+  it('les parcours des tables couvrent leurs 28 étoiles, de 3 à 9, une seule fois', () => {
+    const stars = [TIMES_FIVE, TIMES_THREE_FOUR, TIMES_SIX_TO_NINE].flatMap((course) =>
       course.stars.map(starId),
     )
 
@@ -81,6 +89,22 @@ describe('catalogue des parcours', () => {
     expect(TIMES_SIX_TO_NINE).toMatchObject({
       ...mission,
       revisits: ['timesFive', 'timesThreeFour'],
+    })
+  })
+
+  it('« × 10 et × 100 » a une étoile par palier, sans « voir » ni calcul repris', () => {
+    expect(TIMES_TEN_HUNDRED.stars.map(starName)).toEqual([
+      'Deux chiffres × 10',
+      'Trois chiffres × 10',
+      'Un chiffre × 100',
+      'Deux chiffres × 100',
+    ])
+    expect(TIMES_TEN_HUNDRED).toMatchObject({
+      strategy: 'slideDigits',
+      hasSee: false,
+      understandMinutes: 2,
+      fluentWithinMs: 10_000,
+      revisits: [],
     })
   })
 })

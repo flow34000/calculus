@@ -9,6 +9,8 @@ import PlacementStep from './components/PlacementStep.vue'
 import PractiseStep from './components/PractiseStep.vue'
 import RectangleHelpStep from './components/RectangleHelpStep.vue'
 import RectangleStep from './components/RectangleStep.vue'
+import SlideHelpStep from './components/SlideHelpStep.vue'
+import SlideStep from './components/SlideStep.vue'
 import SplitStep from './components/SplitStep.vue'
 import TakeAwayHelpStep from './components/TakeAwayHelpStep.vue'
 import TakeAwaySplitStep from './components/TakeAwaySplitStep.vue'
@@ -36,6 +38,7 @@ const BY_STRATEGY: Record<
   missingPart: { understand: MissingPartStep, help: MissingPartHelpStep },
   halfOfTen: { understand: RectangleStep, help: RectangleHelpStep },
   cutRows: { understand: RectangleStep, help: RectangleHelpStep },
+  slideDigits: { understand: SlideStep, help: SlideHelpStep },
 }
 
 type ActivityOf<Kind extends Step['kind']> = (

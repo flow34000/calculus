@@ -84,6 +84,7 @@ const ASKED_WITH_GAP: Record<Strategy, boolean> = {
   missingPart: true,
   halfOfTen: true,
   cutRows: true,
+  slideDigits: true,
 }
 const RECENT_SIZE = 4
 /** La part des questions de « s'exercer » données aux étoiles d'un autre parcours. */
@@ -107,7 +108,12 @@ export class Mission {
   /** L'étoile de la dernière question dont la réponse s'enregistre. */
   private askedStar!: Star
   private recentKeys: string[] = []
-  private gapCandidatesAsked = 0
+  /** Les questions qui pouvaient se poser à trou : par palier, et ensemble pour les calculs. */
+  private readonly gapCandidatesAsked = new Map<string, number>()
+  /** Le dernier nombre tiré, tous paliers réunis, pour ne pas le reposer aussitôt. */
+  private lastDrawn: number | undefined
+  /** Et celui de chaque palier, pour ne pas le lui redonner au tour suivant. */
+  private readonly lastDrawnByTier = new Map<string, number>()
   private pictureWasLast = false
   private questions = 0
   private current: Step
@@ -234,7 +240,7 @@ export class Mission {
   }
 
   /**
-   * L'image (fusée ou rectangle) pour découvrir une étoile ou quand il n'y a rien à découper, sinon
+   * L'image (fusée, rectangle ou tableau) pour découvrir une étoile ou quand il n'y a rien à découper, sinon
    * la découpe maligne.
    */
   private understandStep(): Step {
@@ -257,13 +263,22 @@ export class Mission {
     const { star, strategy } = revisited ?? this.ownExercise()
     // Une addition mêlée reste « 8 + 5 = ? » : à trou, elle se confondrait avec « 9 + ? = 12 ».
     const withGap = !revisited && ASKED_WITH_GAP[strategy]
-    // Le calcul à trou se pose une fois sur deux.
-    const missing = withGap && this.gapCandidatesAsked++ % 2 === 1
-    const format = missing ? 'missing' : 'result'
+    const format = withGap && this.nextAsksGap(star) ? 'missing' : 'result'
     const status = 'answering'
     this.askedStar = star
-    const calculation = this.pose(star)
+    const calculation = this.pose(star, format)
     return { kind: 'practise', calculation, strategy, format, status, helped: false }
+  }
+
+  /**
+   * Le calcul à trou se pose une fois sur deux. Chaque palier a son compte : avec deux paliers qui
+   * alternent, un compte commun donnerait toujours le trou au même.
+   */
+  private nextAsksGap(star: Star): boolean {
+    const countKey = isTier(star) ? star.id : ''
+    const asked = this.gapCandidatesAsked.get(countKey) ?? 0
+    this.gapCandidatesAsked.set(countKey, asked + 1)
+    return asked % 2 === 1
   }
 
   private ownExercise(): Drawn {
@@ -290,10 +305,20 @@ export class Mission {
     return star
   }
 
-  /** Le calcul à poser, dans un sens tiré au sort quand les deux partagent une étoile. */
-  private pose(star: Star): Calculation {
+  /**
+   * Le calcul à poser, dans un sens tiré au sort quand les deux partagent une étoile. Le trou d'un
+   * palier porte toujours sur le nombre qui n'est pas tiré : il garde alors le sens de sa famille.
+   */
+  private pose(star: Star, format: Format = 'result'): Calculation {
     const { random } = this.services
-    return inEitherOrder(calculationFor(star, random), random)
+    if (!isTier(star)) return inEitherOrder(calculationFor(star, random), random)
+    const avoid = [this.lastDrawn, this.lastDrawnByTier.get(star.id)].filter(
+      (number) => number !== undefined,
+    )
+    const calculation = calculationFor(star, random, avoid)
+    this.lastDrawn = calculation.left
+    this.lastDrawnByTier.set(star.id, calculation.left)
+    return format === 'missing' ? calculation : inEitherOrder(calculation, random)
   }
 
   private record(calculation: Calculation, outcome: Outcome): void {

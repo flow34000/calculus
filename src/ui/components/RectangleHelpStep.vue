@@ -23,6 +23,7 @@
 <script setup lang="ts">
 import type { Format } from '../../application/Mission'
 import { gapOf, written, type Calculation } from '../../domain/calculation/Calculation'
+import { askedQuestion } from './askedQuestion'
 import Rectangle from './Rectangle.vue'
 import { rectangleLesson } from './rectangleLesson'
 import SwapHint from './SwapHint.vue'
@@ -32,11 +33,7 @@ defineEmits<{ retry: [] }>()
 
 const lesson = rectangleLesson(props.calculation)
 const gap = gapOf(props.calculation)
-/** Le calcul comme il a été posé. */
-const question =
-  props.format === 'missing'
-    ? `${gap.known} ${gap.sign} ? = ${gap.total}`
-    : written(props.calculation)
+const question = askedQuestion(props.calculation, props.format)
 </script>
 
 <style scoped>

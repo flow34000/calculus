@@ -133,3 +133,12 @@ p {
     min-height: 3.25rem;
   }
 }
+
+/* « 999 × ? = 9 990 » tient sur une ligne d'un petit téléphone. */
+.equation.equation--long {
+  font-size: min(2.4rem, 8vw);
+}
+
+.equation--long .box {
+  min-width: 4.5rem;
+}

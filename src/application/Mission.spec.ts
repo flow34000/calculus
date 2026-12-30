@@ -13,6 +13,7 @@ import {
   SUBTRACTION,
   TIMES_FIVE,
   TIMES_SIX_TO_NINE,
+  TIMES_TEN_HUNDRED,
   TIMES_THREE_FOUR,
   type Course,
 } from '../domain/course/catalogue'
@@ -20,7 +21,7 @@ import { starId } from '../domain/course/Star'
 import { expectedAnswer, Mission, type Step } from './Mission'
 import { EMPTY_PROGRESS, type Progress } from './ports'
 import { fakeServices } from './testing/fakeServices'
-import { THREE_DIGITS, TWO_DIGITS } from '../domain/course/testing/tiers'
+import { TWO_DIGITS_TIMES_TEN } from '../domain/course/timesTenHundredTiers'
 
 const tested = () =>
   fakeServices({
@@ -773,35 +774,35 @@ describe('« 6 à 9 »', () => {
 })
 
 describe('parcours à paliers', () => {
-  const course: Course = { ...TIMES_FIVE, stars: [TWO_DIGITS, THREE_DIGITS] }
-
   it('pose au test de départ une question par palier, enregistrée sous le palier', () => {
     const services = fakeServices()
-    const mission = new Mission(services, course)
+    const mission = new Mission(services, TIMES_TEN_HUNDRED)
     const asked: string[] = []
     while (mission.step.kind === 'placement') {
       const { calculation, total } = ofKind(mission, 'placement')
-      expect(total).toBe(2)
+      expect(total).toBe(4)
       asked.push(written(calculation))
       mission.answer(resultOf(calculation))
     }
 
-    expect(asked).toEqual(['55 × 10', '550 × 10'])
+    expect(asked).toEqual(['55 × 10', '550 × 10', '6 × 100', '55 × 100'])
     expect(Object.keys(services.repository.load().records)).toEqual([
-      'palier:essai-deux-chiffres',
-      'palier:essai-trois-chiffres',
+      'palier:deux-chiffres-x10',
+      'palier:trois-chiffres-x10',
+      'palier:un-chiffre-x100',
+      'palier:deux-chiffres-x100',
     ])
   })
 
   /** Une mission déjà passée par le test de départ, à « s’exercer », sur un seul palier. */
   function practisingTier(records: Progress['records'] = {}, day = '2026-12-26') {
     const services = {
-      ...fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['timesFive'], records }),
+      ...fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['timesTenHundred'], records }),
       random: seeded(7),
     }
     services.clock.today = () => day
-    const mission = new Mission(services, { ...course, stars: [TWO_DIGITS] })
-    services.clock.set(2)
+    const mission = new Mission(services, { ...TIMES_TEN_HUNDRED, stars: [TWO_DIGITS_TIMES_TEN] })
+    services.clock.set(1)
     mission.next()
     return { mission, services }
   }
@@ -819,18 +820,18 @@ describe('parcours à paliers', () => {
     first.mission.next()
     reply(first.mission)
     const { records } = first.services.repository.load()
-    expect(records['palier:essai-deux-chiffres']).toMatchObject({ streak: 2, lit: false })
+    expect(records['palier:deux-chiffres-x10']).toMatchObject({ streak: 2, lit: false })
 
     const second = practisingTier(records, '2026-12-27')
     reply(second.mission)
 
     expect(new Set(asked).size).toBeGreaterThan(1)
     expect(second.services.repository.load().records).toEqual({
-      'palier:essai-deux-chiffres': expect.objectContaining({ streak: 3, lit: true }),
+      'palier:deux-chiffres-x10': expect.objectContaining({ streak: 3, lit: true }),
     })
     second.services.clock.set(5)
     second.mission.next()
-    expect(ofKind(second.mission, 'done')).toMatchObject({ lit: [TWO_DIGITS], warm: [] })
+    expect(ofKind(second.mission, 'done')).toMatchObject({ lit: [TWO_DIGITS_TIMES_TEN], warm: [] })
   })
 
   it('annonce en fin de mission le palier qui chauffe, et non le calcul posé', () => {
@@ -840,7 +841,7 @@ describe('parcours à paliers', () => {
     services.clock.set(5)
     mission.next()
 
-    expect(ofKind(mission, 'done')).toMatchObject({ lit: [], warm: [TWO_DIGITS] })
+    expect(ofKind(mission, 'done')).toMatchObject({ lit: [], warm: [TWO_DIGITS_TIMES_TEN] })
   })
 })
 
@@ -856,5 +857,119 @@ describe('durée de « comprendre »', () => {
     })
 
     expect(kinds).toEqual(['understand', 'practise', 'practise', 'done'])
+  })
+})
+
+describe('« × 10 et × 100 »', () => {
+  const ready = () => fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['timesTenHundred'] })
+
+  type Factors = { left: number; right: number }
+  const isSlide = (factor: number) => factor === 10 || factor === 100
+  /** Le nombre qui glisse : le facteur qui n’est ni 10 ni 100. */
+  const slid = ({ left, right }: Factors) => (isSlide(left) ? right : left)
+  /** Le palier d’un calcul : son multiplicateur et le nombre de chiffres de l’autre facteur. */
+  const tierOf = (calculation: Factors) => {
+    const by = isSlide(calculation.left) ? calculation.left : calculation.right
+    const digits = String(slid(calculation)).length
+    return `${digits} ${digits > 1 ? 'chiffres' : 'chiffre'} × ${by}`
+  }
+  const TIERS = ['2 chiffres × 10', '3 chiffres × 10', '1 chiffre × 100', '2 chiffres × 100']
+
+  /** Les questions de « s’exercer », avec le palier que chacune fait travailler. */
+  function asked(random: () => number, count: number) {
+    const services = { ...ready(), random }
+    const mission = new Mission(services, TIMES_TEN_HUNDRED)
+    services.clock.set(1)
+    mission.next()
+    return Array.from({ length: count }, () => {
+      const step = ofKind(mission, 'practise')
+      mission.next()
+      return { ...step, tier: tierOf(step.calculation) }
+    })
+  }
+
+  it('retient au test de départ les réponses justes en 10 secondes au plus', () => {
+    const services = fakeServices()
+    const mission = new Mission(services, TIMES_TEN_HUNDRED)
+    const first = ofKind(mission, 'placement')
+    expect(first.total).toBe(4)
+    services.clock.set(10 / 60)
+    mission.answer(resultOf(first.calculation))
+    const second = ofKind(mission, 'placement')
+    services.clock.set(20.1 / 60)
+    mission.answer(resultOf(second.calculation))
+    mission.answer(0)
+    mission.answer(0)
+
+    const { records } = services.repository.load()
+    expect(Object.keys(records)).toEqual(['palier:deux-chiffres-x10'])
+    expect(records['palier:deux-chiffres-x10']).toMatchObject({ touched: true, lit: false })
+    expect(mission.step.kind).toBe('understand')
+  })
+
+  it('tire au sort le sens d’un calcul dont on cherche le résultat', () => {
+    const [kept] = asked(() => 0.9, 1)
+    const [swapped] = asked(() => 0.2, 1)
+
+    expect(isSlide(kept!.calculation.right)).toBe(true)
+    expect(isSlide(swapped!.calculation.left)).toBe(true)
+  })
+
+  it('cherche toujours 10 ou 100 dans un calcul à trou, quel que soit le hasard', () => {
+    const gaps = asked(() => 0.2, 16).filter((step) => step.format === 'missing')
+
+    expect(new Set(gaps.map((step) => step.calculation.right))).toEqual(new Set([10, 100]))
+  })
+
+  it('pose à chaque palier une fois sur deux le calcul à trou', () => {
+    const questions = asked(seeded(7), 16)
+
+    for (const tier of TIERS) {
+      const formats = questions.filter((q) => q.tier === tier).map((q) => q.format)
+      expect(formats).toEqual(['result', 'missing', 'result', 'missing'])
+    }
+  })
+
+  it('ne repose pas deux fois de suite le même nombre, du test de départ à « s’exercer »', () => {
+    const services = fakeServices()
+    const mission = new Mission(services, TIMES_TEN_HUNDRED)
+    const numbers: number[] = []
+    while (mission.step.kind === 'placement') {
+      numbers.push(slid(ofKind(mission, 'placement').calculation))
+      mission.answer(0)
+    }
+    for (const minute of [0, 0.5, 1, 2, 3, 4]) {
+      services.clock.set(minute)
+      const step = mission.step
+      if (step.kind !== 'understand' && step.kind !== 'practise') throw new Error(step.kind)
+      numbers.push(slid(step.calculation))
+      mission.next()
+    }
+
+    expect(numbers.filter((number, i) => number === numbers[i - 1])).toEqual([])
+  })
+
+  it('ne redonne pas à un palier son dernier nombre, même après les autres paliers', () => {
+    // Un hasard fixe tirerait sinon toujours le même nombre.
+    const services = fakeServices()
+    const mission = new Mission(services, TIMES_TEN_HUNDRED)
+    const calculations: Factors[] = []
+    while (mission.step.kind === 'placement') {
+      calculations.push(ofKind(mission, 'placement').calculation)
+      mission.answer(0)
+    }
+    calculations.push(ofKind(mission, 'understand').calculation)
+    services.clock.set(1)
+    mission.next()
+    for (let question = 0; question < 12; question++) {
+      calculations.push(ofKind(mission, 'practise').calculation)
+      mission.next()
+    }
+
+    for (const tier of TIERS) {
+      const numbers = calculations.filter((c) => tierOf(c) === tier).map(slid)
+      expect(numbers.length).toBeGreaterThanOrEqual(4)
+      expect(numbers.filter((number, i) => number === numbers[i - 1])).toEqual([])
+    }
   })
 })

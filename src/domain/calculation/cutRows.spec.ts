@@ -62,7 +62,7 @@ describe('couper les rangées', () => {
     expect(() => cutRows(calculation)).toThrow(RangeError)
   })
 
-  it.each([multiplication(2, 8), multiplication(8, 10), multiplication(1, 3)])(
+  it.each([multiplication(2, 8), multiplication(8, 11), multiplication(1, 3)])(
     'n’a aucune stratégie pour %o',
     (calculation) => {
       expect(() => strategyOf(calculation)).toThrow(RangeError)

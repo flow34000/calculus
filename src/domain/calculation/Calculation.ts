@@ -84,9 +84,15 @@ export function signOf({ operator }: Calculation): Operation['sign'] {
   return OPERATIONS[operator].sign
 }
 
+/** Un nombre tel qu'on l'écrit, avec l'espace des milliers : « 9 990 ». */
+export function writtenNumber(value: number | string): string {
+  return String(value).replace(/\B(?=(\d{3})+$)/g, '\u00a0')
+}
+
 /** Le calcul tel qu'on l'écrit, sans son résultat : « 13 − 5 ». */
 export function written(calculation: Calculation): string {
-  return `${calculation.left} ${signOf(calculation)} ${calculation.right}`
+  const { left, right } = calculation
+  return `${writtenNumber(left)} ${signOf(calculation)} ${writtenNumber(right)}`
 }
 
 /**
