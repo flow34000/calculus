@@ -1,5 +1,5 @@
 import type { CourseId } from '../domain/course/catalogue'
-import type { Records } from '../domain/session/pickCalculation'
+import type { Records } from '../domain/session/pickStar'
 import type { Duration } from '../domain/session/sessionPlan'
 
 export interface Progress {

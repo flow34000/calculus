@@ -16,9 +16,11 @@ import {
   TIMES_THREE_FOUR,
   type Course,
 } from '../domain/course/catalogue'
-import { Mission, type Step } from './Mission'
+import { starId } from '../domain/course/Star'
+import { expectedAnswer, Mission, type Step } from './Mission'
 import { EMPTY_PROGRESS, type Progress } from './ports'
 import { fakeServices } from './testing/fakeServices'
+import { THREE_DIGITS, TWO_DIGITS } from '../domain/course/testing/tiers'
 
 const tested = () =>
   fakeServices({
@@ -44,7 +46,7 @@ describe('parcours', () => {
   /** Les calculs viennent du parcours : des soustractions servent ici de doublure. */
   const other: Course = {
     ...ADDITION,
-    calculations: Array.from({ length: 10 }, (_, i) => subtraction(18, i)),
+    stars: Array.from({ length: 10 }, (_, i) => subtraction(18, i)),
   }
 
   it('pose les calculs du parcours et attend leur résultat', () => {
@@ -55,9 +57,7 @@ describe('parcours', () => {
       mission.answer(calculation.left - calculation.right)
     }
 
-    expect(Object.keys(services.repository.load().records)).toEqual(
-      other.calculations.map(calculationId),
-    )
+    expect(Object.keys(services.repository.load().records)).toEqual(other.stars.map(starId))
   })
 })
 
@@ -93,7 +93,7 @@ describe('test de départ', () => {
 describe('petit parcours', () => {
   const small = (count: number): Course => ({
     ...ADDITION,
-    calculations: ADDITION.calculations.slice(0, count),
+    stars: ADDITION.stars.slice(0, count),
   })
 
   it.each([1, 3])('pose une fois chacun de ses %i calculs au test de départ', (count) => {
@@ -154,7 +154,7 @@ describe('test de départ de la soustraction', () => {
       mission.answer(-1)
     }
 
-    expect(asked).toEqual(SUBTRACTION.calculations.slice(0, 10).map(calculationId))
+    expect(asked).toEqual(SUBTRACTION.stars.slice(0, 10).map(calculationId))
     expect(mission.step.kind).toBe('tens')
     expect(retained(services)).toEqual([])
   })
@@ -328,8 +328,7 @@ describe('mission « Retour sur Terre »', () => {
 
 describe('découpe maligne de soustraction', () => {
   const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
-  const allLit = () =>
-    Object.fromEntries(SUBTRACTION.calculations.map((c) => [calculationId(c), lit]))
+  const allLit = () => Object.fromEntries(SUBTRACTION.stars.map((c) => [calculationId(c), lit]))
 
   function understanding(services = tested()) {
     const mission = new Mission(services, SUBTRACTION)
@@ -392,7 +391,7 @@ describe('additions mêlées à « Retour sur Terre »', () => {
   const failed = { streak: 0, successDays: [], touched: false, lit: false }
   const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
 
-  const recordsFor = (calculations: typeof ADDITION.calculations, record: typeof lit) =>
+  const recordsFor = (calculations: typeof ADDITION.stars, record: typeof lit) =>
     Object.fromEntries(calculations.map((c) => [calculationId(c), record]))
 
   /** Avance jusqu'à la phase « s'exercer », avec un hasard qui tire une addition par défaut. */
@@ -414,9 +413,9 @@ describe('additions mêlées à « Retour sur Terre »', () => {
   }
 
   it('pose environ un calcul sur quatre parmi les additions réussies au moins une fois', () => {
-    const succeeded = ADDITION.calculations.slice(0, 12)
+    const succeeded = ADDITION.stars.slice(0, 12)
     const records = {
-      ...recordsFor(ADDITION.calculations.slice(12), failed),
+      ...recordsFor(ADDITION.stars.slice(12), failed),
       ...recordsFor(succeeded, touched),
     }
     const { mission } = practisingWith(records, seeded(7))
@@ -430,7 +429,7 @@ describe('additions mêlées à « Retour sur Terre »', () => {
   })
 
   it('ne pose que des soustractions sans aucune addition réussie', () => {
-    const { mission } = practisingWith(recordsFor(ADDITION.calculations, failed))
+    const { mission } = practisingWith(recordsFor(ADDITION.stars, failed))
 
     expect(asked(mission, 20).filter((c) => c.operator === 'add')).toEqual([])
   })
@@ -444,7 +443,7 @@ describe('additions mêlées à « Retour sur Terre »', () => {
   })
 
   it('ne pose les additions mêlées qu’avec leur résultat à trouver', () => {
-    const { mission } = practisingWith(recordsFor(ADDITION.calculations, touched))
+    const { mission } = practisingWith(recordsFor(ADDITION.stars, touched))
     const first = ofKind(mission, 'practise')
     mission.next()
     const second = ofKind(mission, 'practise')
@@ -500,7 +499,7 @@ describe('« Trouver ce qui manque »', () => {
       mission.answer(-1)
     }
 
-    expect(asked).toEqual(MISSING_PART.calculations.slice(0, 10).map(calculationId))
+    expect(asked).toEqual(MISSING_PART.stars.slice(0, 10).map(calculationId))
     expect(services.repository.load().testedCourses).toContain('missingPart')
   })
 
@@ -558,7 +557,7 @@ describe('stratégie portée par l’étape', () => {
 
   it('est celle que le parcours déclare, sans la déduire des nombres', () => {
     // 12 − 9 relève de « Trouver ce qui manque » : ici, le parcours en décide autrement.
-    const mission = practisingOn({ ...SUBTRACTION, calculations: [subtraction(12, 9)] })
+    const mission = practisingOn({ ...SUBTRACTION, stars: [subtraction(12, 9)] })
 
     expect(ofKind(mission, 'practise')).toMatchObject({ strategy: 'downToTen', format: 'result' })
     mission.showHelp()
@@ -652,7 +651,7 @@ describe('« Le 5 »', () => {
       }),
       random: () => 0.2,
     }
-    const mission = new Mission(services, { ...TIMES_FIVE, calculations: [multiplication(5, 8)] })
+    const mission = new Mission(services, { ...TIMES_FIVE, stars: [multiplication(5, 8)] })
     services.clock.set(2)
     mission.next()
     const { calculation } = ofKind(mission, 'practise')
@@ -753,7 +752,7 @@ describe('« 6 à 9 »', () => {
     })
   }
 
-  const own = new Set(TIMES_SIX_TO_NINE.calculations.map(calculationId))
+  const own = new Set(TIMES_SIX_TO_NINE.stars.map(calculationId))
   const revisited = (steps: ReturnType<typeof asked>) =>
     steps.filter((step) => !own.has(calculationId(step.calculation)))
 
@@ -770,5 +769,92 @@ describe('« 6 à 9 »', () => {
 
   it('ne pose que ses calculs tant qu’aucun autre n’est réussi', () => {
     expect(revisited(asked({ '5×7': failed }, 50))).toEqual([])
+  })
+})
+
+describe('parcours à paliers', () => {
+  const course: Course = { ...TIMES_FIVE, stars: [TWO_DIGITS, THREE_DIGITS] }
+
+  it('pose au test de départ une question par palier, enregistrée sous le palier', () => {
+    const services = fakeServices()
+    const mission = new Mission(services, course)
+    const asked: string[] = []
+    while (mission.step.kind === 'placement') {
+      const { calculation, total } = ofKind(mission, 'placement')
+      expect(total).toBe(2)
+      asked.push(written(calculation))
+      mission.answer(resultOf(calculation))
+    }
+
+    expect(asked).toEqual(['55 × 10', '550 × 10'])
+    expect(Object.keys(services.repository.load().records)).toEqual([
+      'palier:essai-deux-chiffres',
+      'palier:essai-trois-chiffres',
+    ])
+  })
+
+  /** Une mission déjà passée par le test de départ, à « s’exercer », sur un seul palier. */
+  function practisingTier(records: Progress['records'] = {}, day = '2026-12-26') {
+    const services = {
+      ...fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['timesFive'], records }),
+      random: seeded(7),
+    }
+    services.clock.today = () => day
+    const mission = new Mission(services, { ...course, stars: [TWO_DIGITS] })
+    services.clock.set(2)
+    mission.next()
+    return { mission, services }
+  }
+
+  it('allume le palier après 3 réussites sur 2 jours, avec des nombres différents', () => {
+    const asked: number[] = []
+    const reply = (mission: Mission) => {
+      const { calculation, format } = ofKind(mission, 'practise')
+      asked.push(resultOf(calculation))
+      mission.answer(expectedAnswer(calculation, format))
+    }
+
+    const first = practisingTier()
+    reply(first.mission)
+    first.mission.next()
+    reply(first.mission)
+    const { records } = first.services.repository.load()
+    expect(records['palier:essai-deux-chiffres']).toMatchObject({ streak: 2, lit: false })
+
+    const second = practisingTier(records, '2026-12-27')
+    reply(second.mission)
+
+    expect(new Set(asked).size).toBeGreaterThan(1)
+    expect(second.services.repository.load().records).toEqual({
+      'palier:essai-deux-chiffres': expect.objectContaining({ streak: 3, lit: true }),
+    })
+    second.services.clock.set(5)
+    second.mission.next()
+    expect(ofKind(second.mission, 'done')).toMatchObject({ lit: [TWO_DIGITS], warm: [] })
+  })
+
+  it('annonce en fin de mission le palier qui chauffe, et non le calcul posé', () => {
+    const { mission, services } = practisingTier()
+    const { calculation, format } = ofKind(mission, 'practise')
+    mission.answer(expectedAnswer(calculation, format))
+    services.clock.set(5)
+    mission.next()
+
+    expect(ofKind(mission, 'done')).toMatchObject({ lit: [], warm: [TWO_DIGITS] })
+  })
+})
+
+describe('durée de « comprendre »', () => {
+  it('est celle que le parcours fixe, le reste allant à « s’exercer »', () => {
+    const services = fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['timesFive'] })
+    const mission = new Mission(services, { ...TIMES_FIVE, understandMinutes: 2 })
+    // Sur 5 minutes : « comprendre » s’arrête à 1 minute, « s’exercer » à 4 minutes 30.
+    const kinds = [0.9, 1, 4.4, 4.5].map((minute) => {
+      services.clock.set(minute)
+      mission.next()
+      return mission.step.kind
+    })
+
+    expect(kinds).toEqual(['understand', 'practise', 'practise', 'done'])
   })
 })

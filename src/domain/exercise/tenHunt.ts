@@ -1,4 +1,4 @@
-import type { Random } from '../session/pickCalculation'
+import type { Random } from '../session/pickStar'
 
 export type TenHunt = readonly [number, number, number]
 

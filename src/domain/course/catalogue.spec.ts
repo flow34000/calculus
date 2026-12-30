@@ -6,14 +6,16 @@ import { halfOfTen } from '../calculation/halfOfTen'
 import { makeTen } from '../calculation/makeTen'
 import { missingPart } from '../calculation/missingPart'
 import { COURSES, TIMES_FIVE, TIMES_SIX_TO_NINE, TIMES_THREE_FOUR } from './catalogue'
+import { calculationFor, starId } from './Star'
 
 /** Ce qui découpe les calculs de chaque stratégie, et refuse ceux qu'elle ne sait pas traiter. */
 const DECOMPOSE = { makeTen, downToTen, missingPart, halfOfTen, cutRows }
 
 describe('catalogue des parcours', () => {
   it.each(COURSES)('$id : sa stratégie vaut pour chacun de ses calculs', (course) => {
-    expect(course.calculations.length).toBeGreaterThan(0)
-    for (const calculation of course.calculations) {
+    expect(course.stars.length).toBeGreaterThan(0)
+    for (const star of course.stars) {
+      const calculation = calculationFor(star, () => 0.5)
       expect(() => DECOMPOSE[course.strategy](calculation)).not.toThrow()
     }
   })
@@ -30,7 +32,7 @@ describe('catalogue des parcours', () => {
   })
 
   it('« Le 5 » a les 7 calculs avec 5 des tables de 3 à 9, dans l’ordre croissant', () => {
-    expect(TIMES_FIVE.calculations.map(written)).toEqual([
+    expect(TIMES_FIVE.stars.map(written)).toEqual([
       '5 × 3',
       '5 × 4',
       '5 × 5',
@@ -46,7 +48,7 @@ describe('catalogue des parcours', () => {
   })
 
   it('« 3 et 4 » a les 11 calculs avec 3 ou 4 qui ne sont pas dans « Le 5 », mélangés', () => {
-    const calculations = TIMES_THREE_FOUR.calculations.map(calculationId)
+    const calculations = TIMES_THREE_FOUR.stars.map(calculationId)
 
     expect(calculations.toSorted()).toEqual(
       ['3×3', '3×4', '3×6', '3×7', '3×8', '3×9', '4×4', '4×6', '4×7', '4×8', '4×9'].toSorted(),
@@ -55,7 +57,7 @@ describe('catalogue des parcours', () => {
   })
 
   it('« 6 à 9 » a les 10 calculs qui restent, mélangés', () => {
-    const calculations = TIMES_SIX_TO_NINE.calculations.map(calculationId)
+    const calculations = TIMES_SIX_TO_NINE.stars.map(calculationId)
 
     expect(calculations.toSorted()).toEqual(
       ['6×6', '6×7', '6×8', '6×9', '7×7', '7×8', '7×9', '8×8', '8×9', '9×9'].toSorted(),
@@ -65,7 +67,7 @@ describe('catalogue des parcours', () => {
 
   it('les parcours de Mars couvrent les 28 étoiles des tables de 3 à 9, une seule fois', () => {
     const stars = COURSES.filter(({ world }) => world === 'mars').flatMap((course) =>
-      course.calculations.map(calculationId),
+      course.stars.map(starId),
     )
 
     expect(stars).toHaveLength(28)

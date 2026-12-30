@@ -41,4 +41,31 @@ describe('déroulé d’une séance', () => {
       'review',
     ])
   })
+
+  it('donne à « s’exercer » le temps qu’un parcours retire à « comprendre »', () => {
+    // Sur 10 minutes : 2 pour comprendre, 7 pour s’exercer, 1 pour faire le point.
+    expect([0, 1.9, 2, 8.9, 9].map((m) => phaseAt(10, minutes(m), false, 2))).toEqual([
+      'understand',
+      'understand',
+      'practise',
+      'practise',
+      'review',
+    ])
+    expect([0.9, 1, 4.4, 4.5].map((m) => phaseAt(5, minutes(m), false, 2))).toEqual([
+      'understand',
+      'practise',
+      'practise',
+      'review',
+    ])
+  })
+
+  it('le donne aussi à « s’exercer » quand le parcours a « voir »', () => {
+    expect([2, 3.9, 4, 8.9, 9].map((m) => phaseAt(10, minutes(m), true, 2))).toEqual([
+      'understand',
+      'understand',
+      'practise',
+      'practise',
+      'review',
+    ])
+  })
 })

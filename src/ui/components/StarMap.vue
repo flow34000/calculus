@@ -74,7 +74,7 @@ const grid = computed(() => {
   return { perRow, rows, column: gap(perRow), row: gap(rows) }
 })
 
-/** La route serpente entre la Terre (en bas) et la planète du haut, une étoile par calcul. */
+/** La route serpente entre la Terre (en bas) et la planète du haut, dans l'ordre des étoiles. */
 function point(index: number) {
   const { perRow, rows, column: columnGap, row: rowGap } = grid.value
   const row = Math.floor(index / perRow)

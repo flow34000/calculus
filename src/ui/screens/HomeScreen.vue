@@ -47,8 +47,8 @@ const unreadable = repository.hasUnreadableData()
 const notice = takeNotice()
 
 const worlds = WORLD_PLACES.map((world) => {
-  const calculations = world.places.flatMap((place) => place.course.calculations)
-  return { ...world, lit: countLit(calculations, records), total: calculations.length }
+  const stars = world.places.flatMap((place) => place.course.stars)
+  return { ...world, lit: countLit(stars, records), total: stars.length }
 })
 const last = PLACES.find((place) => place.course.id === lastCourse)
 

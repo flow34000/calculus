@@ -4,7 +4,7 @@
       <h1 class="title">{{ place.course.title }}</h1>
     </ScreenHeader>
     <p class="count">{{ summary }}</p>
-    <StarMap :stars="stars" :world="place.course.world" />
+    <StarMap :stars="states" :world="place.course.world" />
     <ul class="legend">
       <li v-for="item in LEGEND" :key="item.state">
         <StarIcon :state="item.state" class="icon" />{{ item.label }}
@@ -30,7 +30,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { calculationId } from '../../domain/calculation/Calculation'
+import { starId } from '../../domain/course/Star'
 import { NEW_RECORD, starState, type StarState } from '../../domain/mastery/CalculationRecord'
 import { countLit } from '../../domain/mastery/countLit'
 import type { Duration } from '../../domain/session/sessionPlan'
@@ -52,12 +52,12 @@ const props = defineProps<{ place: Place }>()
 const { repository } = useServices()
 const { records, duration: savedDuration } = repository.load()
 
-const stars = computed(() =>
-  props.place.course.calculations.map((c) => starState(records[calculationId(c)] ?? NEW_RECORD)),
+const states = computed(() =>
+  props.place.course.stars.map((star) => starState(records[starId(star)] ?? NEW_RECORD)),
 )
 const summary = computed(() => {
-  const { calculations } = props.place.course
-  return litSummary(countLit(calculations, records), calculations.length)
+  const { stars } = props.place.course
+  return litSummary(countLit(stars, records), stars.length)
 })
 
 const duration = ref(savedDuration)

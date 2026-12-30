@@ -284,7 +284,7 @@ describe('découpe maligne de soustraction', () => {
     const started = { streak: 1, successDays: ['a'], touched: true, lit: false }
     // Tout est su sauf quatre calculs : avec ce hasard fixe, c’est 13 − 6 qui sort.
     const records = {
-      ...Object.fromEntries(SUBTRACTION.calculations.map((c) => [calculationId(c), lit])),
+      ...Object.fromEntries(SUBTRACTION.stars.map((c) => [calculationId(c), lit])),
       '11−2': started,
       '12−4': started,
       '13−6': started,
