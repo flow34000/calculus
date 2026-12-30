@@ -10,7 +10,7 @@ _Avoid_ : Destination
 
 **Parcours** :
 Un ensemble de calculs ou de paliers à apprendre, avec sa carte, ses étoiles et son test de départ. Il appartient à un monde.
-_Avoid_ : Destination
+_Avoid_ : Destination, Savoir-faire
 
 **Calcul** :
 Une opération sur deux entiers naturels, dans un ordre donné : 8 + 5 et 5 + 8 sont deux calculs.
