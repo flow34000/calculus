@@ -3,13 +3,13 @@
   <StarIcon :state="lit.length ? 'known' : 'warm'" class="big-star" />
   <h1 class="title">{{ title }}</h1>
   <ul v-if="lit.length" class="list list--lit">
-    <li v-for="calculation in lit" :key="calculationId(calculation)">{{ solved(calculation) }}</li>
+    <li v-for="star in lit" :key="starId(star)">{{ solved(star) }}</li>
   </ul>
   <section v-if="warm.length" class="warm">
     <h2>{{ lit.length ? 'Et ceux-là chauffent' : 'Ces calculs chauffent' }}</h2>
     <ul class="list">
-      <li v-for="calculation in warm" :key="calculationId(calculation)">
-        <StarIcon state="warm" class="icon" />{{ written(calculation) }}
+      <li v-for="star in warm" :key="starId(star)">
+        <StarIcon state="warm" class="icon" />{{ starName(star) }}
       </li>
     </ul>
   </section>
@@ -19,18 +19,14 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import {
-  calculationId,
-  resultOf,
-  written,
-  type Calculation,
-} from '../../domain/calculation/Calculation'
+import { resultOf } from '../../domain/calculation/Calculation'
+import { isTier, starId, starName, type Star } from '../../domain/course/Star'
 import StarIcon from './StarIcon.vue'
 import UpLink from './UpLink.vue'
 
 const props = defineProps<{
-  lit: readonly Calculation[]
-  warm: readonly Calculation[]
+  lit: readonly Star[]
+  warm: readonly Star[]
   /** La carte à retrouver. */
   map: string
 }>()
@@ -41,7 +37,9 @@ const title = computed(() => {
   return 'Mission terminée'
 })
 
-const solved = (c: Calculation) => `${written(c)} = ${resultOf(c)}`
+/** Un calcul avec son résultat ; un palier par son nom seul. */
+const solved = (star: Star) =>
+  isTier(star) ? starName(star) : `${starName(star)} = ${resultOf(star)}`
 </script>
 
 <style scoped>

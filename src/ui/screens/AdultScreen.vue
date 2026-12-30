@@ -116,8 +116,8 @@ function confirm() {
 /** Les étoiles allumées de chaque monde, tous ses parcours réunis. */
 function litStars({ records }: Progress): string {
   return WORLD_PLACES.map(({ id, places }) => {
-    const calculations = places.flatMap((place) => place.course.calculations)
-    return `${countLit(calculations, records)} ${WORLDS[id].place}`
+    const stars = places.flatMap((place) => place.course.stars)
+    return `${countLit(stars, records)} ${WORLDS[id].place}`
   }).join(', ')
 }
 

@@ -1,13 +1,7 @@
-import {
-  calculationId,
-  gapOf,
-  inEitherOrder,
-  pairKey,
-  resultOf,
-  type Calculation,
-} from '../domain/calculation/Calculation'
+import { gapOf, inEitherOrder, resultOf, type Calculation } from '../domain/calculation/Calculation'
 import type { Strategy } from '../domain/calculation/strategy'
 import { CATALOGUE, type Course } from '../domain/course/catalogue'
+import { calculationFor, isTier, recentKey, starId, type Star } from '../domain/course/Star'
 import { splitChoices, splitParts } from '../domain/exercise/splitChoices'
 import { tenHunt, type TenHunt } from '../domain/exercise/tenHunt'
 import {
@@ -16,7 +10,7 @@ import {
   type CalculationRecord,
   type Outcome,
 } from '../domain/mastery/CalculationRecord'
-import { pickCalculation, type Random } from '../domain/session/pickCalculation'
+import { pickStar, type Random } from '../domain/session/pickStar'
 import { phaseAt } from '../domain/session/sessionPlan'
 import type { Clock, ProgressRepository } from './ports'
 
@@ -70,11 +64,18 @@ export type Step =
   | ({ readonly kind: 'help'; readonly format: Format } & Exercise)
   | {
       readonly kind: 'done'
-      readonly lit: readonly Calculation[]
-      readonly warm: readonly Calculation[]
+      /** Un calcul tel qu'il a été posé, ou un palier. */
+      readonly lit: readonly Star[]
+      readonly warm: readonly Star[]
     }
 
-/** Un parcours plus petit que le test de départ y pose chacun de ses calculs une fois. */
+/** Une étoile à travailler et la stratégie de son parcours d'origine. */
+interface Drawn {
+  readonly star: Star
+  readonly strategy: Strategy
+}
+
+/** Un parcours plus petit que le test de départ y pose chacune de ses étoiles une fois. */
 const PLACEMENT_SIZE = 10
 /** Les stratégies dont les calculs se posent aussi à trou. */
 const ASKED_WITH_GAP: Record<Strategy, boolean> = {
@@ -100,10 +101,12 @@ export class Mission {
   private readonly revisited: readonly Course[]
   private readonly services: Services
   private readonly litAtStart: ReadonlySet<string>
-  private readonly practised = new Map<string, Calculation>()
+  private readonly practised = new Map<string, Star>()
   private startedAt: number
   private askedAt: number
-  private recentPairs: string[] = []
+  /** L'étoile de la dernière question dont la réponse s'enregistre. */
+  private askedStar!: Star
+  private recentKeys: string[] = []
   private gapCandidatesAsked = 0
   private pictureWasLast = false
   private questions = 0
@@ -115,7 +118,7 @@ export class Mission {
     this.revisited = course.revisits.map((id) => CATALOGUE[id])
     this.startedAt = services.clock.now()
     this.askedAt = this.startedAt
-    // Toutes les étoiles, y compris celles des calculs d'un autre parcours.
+    // Toutes les étoiles, y compris celles d'un autre parcours.
     const recordedIds = Object.keys(services.repository.load().records)
     this.litAtStart = new Set(recordedIds.filter((id) => this.recordOf(id).lit))
     const progress = services.repository.load()
@@ -209,16 +212,18 @@ export class Mission {
   private placementStep(rank: number): Step {
     this.questions++
     this.askedAt = this.services.clock.now()
-    const { calculations } = this.course
-    const calculation = this.pose(calculations[rank - 1]!)
-    const total = Math.min(PLACEMENT_SIZE, calculations.length)
-    return { kind: 'placement', calculation, rank, total }
+    const { stars } = this.course
+    const star = stars[rank - 1]!
+    const total = Math.min(PLACEMENT_SIZE, stars.length)
+    this.askedStar = star
+    return { kind: 'placement', calculation: this.pose(star), rank, total }
   }
 
   private nextStep(): Step {
     const { clock, repository, random } = this.services
     const elapsedMs = clock.now() - this.startedAt
-    const phase = phaseAt(repository.load().duration, elapsedMs, this.course.hasSee)
+    const { hasSee, understandMinutes } = this.course
+    const phase = phaseAt(repository.load().duration, elapsedMs, hasSee, understandMinutes)
     this.questions++
     if (phase === 'see') {
       return { kind: 'tens', numbers: tenHunt(random), pair: undefined, status: 'answering' }
@@ -229,14 +234,15 @@ export class Mission {
   }
 
   /**
-   * L'image (fusée ou rectangle) pour découvrir un calcul ou quand il n'y a rien à découper, sinon
+   * L'image (fusée ou rectangle) pour découvrir une étoile ou quand il n'y a rien à découper, sinon
    * la découpe maligne.
    */
   private understandStep(): Step {
-    const calculation = this.pose(this.pick())
+    const star = this.pick()
+    const calculation = this.pose(star)
     const { strategy } = this.course
     const choices = splitChoices(calculation, strategy, this.services.random)
-    const discovering = !this.recordOf(calculationId(calculation)).touched && !this.pictureWasLast
+    const discovering = !this.recordOf(starId(star)).touched && !this.pictureWasLast
     if (!choices || discovering) {
       this.pictureWasLast = true
       return { kind: 'understand', calculation, strategy }
@@ -248,59 +254,57 @@ export class Mission {
 
   private practiseStep(): Step {
     const revisited = this.pickRevisited()
-    const { calculation, strategy } = revisited ?? this.ownExercise()
+    const { star, strategy } = revisited ?? this.ownExercise()
     // Une addition mêlée reste « 8 + 5 = ? » : à trou, elle se confondrait avec « 9 + ? = 12 ».
     const withGap = !revisited && ASKED_WITH_GAP[strategy]
     // Le calcul à trou se pose une fois sur deux.
     const missing = withGap && this.gapCandidatesAsked++ % 2 === 1
     const format = missing ? 'missing' : 'result'
     const status = 'answering'
-    const posed = this.pose(calculation)
-    return { kind: 'practise', calculation: posed, strategy, format, status, helped: false }
+    this.askedStar = star
+    const calculation = this.pose(star)
+    return { kind: 'practise', calculation, strategy, format, status, helped: false }
   }
 
-  private ownExercise(): Exercise {
-    return { calculation: this.pick(), strategy: this.course.strategy }
+  private ownExercise(): Drawn {
+    return { star: this.pick(), strategy: this.course.strategy }
   }
 
-  /** Environ une fois sur quatre, un calcul d'un autre parcours déjà réussi. */
-  private pickRevisited(): Exercise | undefined {
+  /** Environ une fois sur quatre, une étoile d'un autre parcours déjà réussie. */
+  private pickRevisited(): Drawn | undefined {
     const candidates = this.revisited
-      .flatMap((course) => course.calculations)
+      .flatMap((course) => course.stars)
       .filter(
-        (c) => this.recordOf(calculationId(c)).touched && !this.recentPairs.includes(pairKey(c)),
+        (star) => this.recordOf(starId(star)).touched && !this.recentKeys.includes(recentKey(star)),
       )
     if (candidates.length === 0 || this.services.random() >= REVISIT_RATE) return undefined
-    const calculation = this.pick(candidates)
-    const origin = this.revisited.find((course) => course.calculations.includes(calculation))!
-    return { calculation, strategy: origin.strategy }
+    const star = this.pick(candidates)
+    const origin = this.revisited.find((course) => course.stars.includes(star))!
+    return { star, strategy: origin.strategy }
   }
 
-  private pick(all = this.course.calculations): Calculation {
+  private pick(all = this.course.stars): Star {
     const { repository, clock, random } = this.services
-    const calculation = pickCalculation(
-      all,
-      repository.load().records,
-      clock.today(),
-      this.recentPairs,
-      random,
-    )
-    this.recentPairs = [...this.recentPairs, pairKey(calculation)].slice(-RECENT_SIZE)
-    return calculation
+    const star = pickStar(all, repository.load().records, clock.today(), this.recentKeys, random)
+    this.recentKeys = [...this.recentKeys, recentKey(star)].slice(-RECENT_SIZE)
+    return star
   }
 
-  /** Dans un sens tiré au sort quand les deux partagent une étoile. */
-  private pose(calculation: Calculation): Calculation {
-    return inEitherOrder(calculation, this.services.random)
+  /** Le calcul à poser, dans un sens tiré au sort quand les deux partagent une étoile. */
+  private pose(star: Star): Calculation {
+    const { random } = this.services
+    return inEitherOrder(calculationFor(star, random), random)
   }
 
   private record(calculation: Calculation, outcome: Outcome): void {
     const { repository, clock } = this.services
-    const id = calculationId(calculation)
+    const star = this.askedStar
+    const id = starId(star)
     const progress = repository.load()
     const record = recordOutcome(this.recordOf(id), outcome, clock.today())
     repository.save({ ...progress, records: { ...progress.records, [id]: record } })
-    this.practised.set(id, calculation)
+    // Un calcul s'annonce dans le sens où il a été posé, un palier par son nom.
+    this.practised.set(id, isTier(star) ? star : calculation)
   }
 
   private recordOf(id: string): CalculationRecord {
@@ -311,6 +315,6 @@ export class Mission {
     const practised = [...this.practised]
     const lit = practised.filter(([id]) => this.recordOf(id).lit && !this.litAtStart.has(id))
     const warm = practised.filter(([id]) => this.recordOf(id).touched && !this.recordOf(id).lit)
-    return { kind: 'done', lit: lit.map(([, c]) => c), warm: warm.map(([, c]) => c) }
+    return { kind: 'done', lit: lit.map(([, s]) => s), warm: warm.map(([, s]) => s) }
   }
 }

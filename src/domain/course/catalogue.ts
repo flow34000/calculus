@@ -1,7 +1,7 @@
-import type { Calculation } from '../calculation/Calculation'
 import { crossingTenAdditions, crossingTenSubtractions } from '../calculation/crossingTen'
 import { strategyOf, type Strategy } from '../calculation/strategy'
 import { fiveTimes, sixToNineTimes, threeAndFourTimes } from '../calculation/tables'
+import type { Star } from './Star'
 
 export type WorldId = 'moon' | 'earth' | 'mars'
 export type CourseId =
@@ -24,12 +24,17 @@ export interface Course {
   readonly id: CourseId
   readonly world: WorldId
   readonly title: string
-  /** Dans l'ordre d'apprentissage, qui est aussi celui des étoiles de la carte. */
-  readonly calculations: readonly Calculation[]
+  /** Ses étoiles, dans l'ordre d'apprentissage, qui est aussi celui de la carte. */
+  readonly stars: readonly Star[]
   /** La manière de décomposer ses calculs qu'il enseigne. */
   readonly strategy: Strategy
   /** Faux quand sa mission saute « voir ». */
   readonly hasSee: boolean
+  /**
+   * La durée de « comprendre » sur une mission de 10 minutes, quand elle diffère de l'habituelle.
+   * Le temps restant va à « s'exercer ».
+   */
+  readonly understandMinutes?: number
   /** Au test de départ, une réponse juste ne compte que dans ce délai. */
   readonly fluentWithinMs: number
   /** Les parcours dont on entretient les calculs en s'exerçant, une fois réussis. */
@@ -51,7 +56,7 @@ export const ADDITION = {
   id: 'addition',
   world: 'moon',
   title: 'Compléter à 10',
-  calculations: crossingTenAdditions(),
+  stars: crossingTenAdditions(),
   strategy: 'makeTen',
   hasSee: true,
   // Au-delà, on considère qu'elle a compté : la réponse n'est pas encore automatique.
@@ -63,7 +68,7 @@ export const SUBTRACTION = {
   id: 'subtraction',
   world: 'earth',
   title: 'Redescendre à 10',
-  calculations: subtractionsBy('downToTen'),
+  stars: subtractionsBy('downToTen'),
   strategy: 'downToTen',
   hasSee: true,
   // Une soustraction demande plus de temps qu'une addition (ADR 0002).
@@ -75,7 +80,7 @@ export const MISSING_PART = {
   id: 'missingPart',
   world: 'earth',
   title: 'Trouver ce qui manque',
-  calculations: subtractionsBy('missingPart'),
+  stars: subtractionsBy('missingPart'),
   strategy: 'missingPart',
   hasSee: true,
   fluentWithinMs: 12_000,
@@ -95,7 +100,7 @@ export const TIMES_FIVE = {
   ...TIMES_COMMON,
   id: 'timesFive',
   title: 'Le 5',
-  calculations: fiveTimes(),
+  stars: fiveTimes(),
   strategy: 'halfOfTen',
   revisits: [],
 } as const satisfies Course
@@ -104,7 +109,7 @@ export const TIMES_THREE_FOUR = {
   ...TIMES_COMMON,
   id: 'timesThreeFour',
   title: '3 et 4',
-  calculations: threeAndFourTimes(),
+  stars: threeAndFourTimes(),
   strategy: 'cutRows',
   revisits: [],
 } as const satisfies Course
@@ -113,7 +118,7 @@ export const TIMES_SIX_TO_NINE = {
   ...TIMES_COMMON,
   id: 'timesSixToNine',
   title: '6 à 9',
-  calculations: sixToNineTimes(),
+  stars: sixToNineTimes(),
   strategy: 'cutRows',
   revisits: ['timesFive', 'timesThreeFour'],
 } as const satisfies Course

@@ -1,7 +1,7 @@
-import { calculationId, type Calculation } from '../calculation/Calculation'
-import type { Records } from '../session/pickCalculation'
+import { starId, type Star } from '../course/Star'
+import type { Records } from '../session/pickStar'
 
-/** Le nombre d'étoiles allumées parmi ces calculs. */
-export function countLit(calculations: readonly Calculation[], records: Records): number {
-  return calculations.filter((c) => records[calculationId(c)]?.lit).length
+/** Le nombre d'étoiles allumées parmi celles-ci. */
+export function countLit(stars: readonly Star[], records: Records): number {
+  return stars.filter((star) => records[starId(star)]?.lit).length
 }

@@ -2,7 +2,7 @@ import type { Calculation } from '../calculation/Calculation'
 import { downToTen } from '../calculation/downToTen'
 import { makeTen } from '../calculation/makeTen'
 import type { Strategy } from '../calculation/strategy'
-import type { Random } from '../session/pickCalculation'
+import type { Random } from '../session/pickStar'
 
 /** En dessous, il n'y a pas trois façons de couper le nombre. */
 const SMALLEST_TO_SPLIT = 4

@@ -31,8 +31,8 @@ const courses = computed(() =>
   props.world.places.map(({ course, mapPath }) => ({
     mapPath,
     title: course.title,
-    lit: countLit(course.calculations, records),
-    total: course.calculations.length,
+    lit: countLit(course.stars, records),
+    total: course.stars.length,
   })),
 )
 </script>
