@@ -46,6 +46,7 @@
 import { computed } from 'vue'
 import type { WorldId } from '../../domain/course/catalogue'
 import type { StarState } from '../../domain/mastery/CalculationRecord'
+import { STATE_NAMES } from '../starStates'
 import Planet from './Planet.vue'
 import StarIcon from './StarIcon.vue'
 
@@ -73,12 +74,6 @@ const props = defineProps<{
   names?: readonly string[] | undefined
 }>()
 const journey = computed(() => JOURNEYS[props.world])
-
-const STATE_NAMES: Record<StarState, string> = {
-  new: 'à découvrir',
-  warm: 'ça chauffe',
-  known: 'je le sais',
-}
 
 /** La largeur et la hauteur que les étoiles occupent. */
 const SPAN = 270

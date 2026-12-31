@@ -3,7 +3,7 @@
   <p class="equation">{{ written(calculation) }}</p>
   <JumpLine :parts="parts" :jumps="2" />
   <div class="card">
-    <p>{{ rewritten(parts) }}</p>
+    <p>{{ overshootEquation(parts) }}</p>
     <p>{{ signed(parts.jump) }}, c’est {{ parts.back }} de trop : on revient.</p>
     <p class="result">{{ written(calculation) }} = {{ parts.result }}</p>
   </div>
@@ -15,7 +15,7 @@ import type { Format } from '../../application/Mission'
 import { written, type Calculation } from '../../domain/calculation/Calculation'
 import { overshoot } from '../../domain/calculation/overshoot'
 import JumpLine from './JumpLine.vue'
-import { rewritten } from './rewritten'
+import { overshootEquation } from './overshootEquation'
 import { signed } from './signed'
 
 /** `format` est toujours « result » : cette stratégie n'a pas de calcul à trou. */

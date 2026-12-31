@@ -55,27 +55,6 @@ const feedback = computed(() => {
   font-size: 1.6rem;
 }
 
-.choices {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.6rem;
-}
-
-.choice {
-  min-height: 4rem;
-  border: 3px solid var(--cobalt);
-  border-radius: 1.125rem;
-  background: var(--white);
-  color: var(--night);
-  font-size: 1.4rem;
-  font-weight: 700;
-}
-
-.feedback {
-  min-height: 1.6em;
-  text-align: center;
-}
-
 .result {
   font-size: 1.75rem;
   font-weight: 700;

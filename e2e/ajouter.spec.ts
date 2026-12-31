@@ -41,7 +41,11 @@ async function jump(page: Page, mistakes: boolean) {
     await choose(page, `+ ${ten === 10 ? 20 : ten - 10}`)
   }
   await choose(page, `+ ${ten}`)
-  if (mistakes) await choose(page, `+ ${ten - added}`)
+  if (mistakes) {
+    // Dans l'autre sens, puis de l'autre taille : son retour est le plus long.
+    await choose(page, `+ ${ten - added}`)
+    await choose(page, `− ${3 - (ten - added)}`)
+  }
   await choose(page, `− ${ten - added}`)
   await expect(line).toBeInViewport({ ratio: 1 })
   await expect(page.getByRole('button', { name: 'Continuer' })).toBeInViewport({ ratio: 1 })
@@ -51,11 +55,11 @@ async function jump(page: Page, mistakes: boolean) {
 // Un petit téléphone.
 test.use({ viewport: { width: 320, height: 568 } })
 
-for (const [sense, random] of [
+for (const [size, random] of [
   ['avec de grands nombres', 0.999],
   ['avec de petits nombres', 0.1],
 ] as const) {
-  test(`« Ajouter 9, 19, 29… » : du test de départ au bilan, ${sense}`, async ({ page }) => {
+  test(`« Ajouter 9, 19, 29… » : du test de départ au bilan, ${size}`, async ({ page }) => {
     await page.clock.install()
     await page.addInitScript((value) => {
       Math.random = () => value

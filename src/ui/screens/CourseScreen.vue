@@ -40,14 +40,14 @@ import StarIcon from '../components/StarIcon.vue'
 import StarMap from '../components/StarMap.vue'
 import { litSummary } from '../litSummary'
 import type { Place } from '../places'
+import { STATE_NAMES } from '../starStates'
 import { useServices } from '../services'
 
 const DURATIONS: readonly Duration[] = [5, 10]
-const LEGEND: readonly { state: StarState; label: string }[] = [
-  { state: 'new', label: 'à découvrir' },
-  { state: 'warm', label: 'ça chauffe' },
-  { state: 'known', label: 'je le sais' },
-]
+const LEGEND = (Object.keys(STATE_NAMES) as StarState[]).map((state) => ({
+  state,
+  label: STATE_NAMES[state],
+}))
 
 const props = defineProps<{ place: Place }>()
 const { repository } = useServices()

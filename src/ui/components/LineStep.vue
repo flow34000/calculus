@@ -19,7 +19,7 @@
   <p class="feedback" aria-live="polite">{{ feedback }}</p>
   <template v-if="done">
     <div class="card">
-      <span>{{ rewritten(parts) }}</span>
+      <span>{{ overshootEquation(parts) }}</span>
       <span class="result">{{ written(calculation) }} = {{ parts.result }}</span>
     </div>
     <button type="button" class="primary" @click="$emit('next')">Continuer</button>
@@ -32,7 +32,7 @@ import { written, type Calculation } from '../../domain/calculation/Calculation'
 import { overshoot } from '../../domain/calculation/overshoot'
 import { jumpChoices } from '../../domain/exercise/jumpChoices'
 import JumpLine from './JumpLine.vue'
-import { rewritten } from './rewritten'
+import { overshootEquation } from './overshootEquation'
 import { signed } from './signed'
 
 const props = defineProps<{ calculation: Calculation }>()
@@ -79,27 +79,6 @@ const feedback = computed(() => {
 }
 
 .lead {
-  text-align: center;
-}
-
-.choices {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.6rem;
-}
-
-.choice {
-  min-height: 4rem;
-  border: 3px solid var(--cobalt);
-  border-radius: 1.125rem;
-  background: var(--white);
-  color: var(--night);
-  font-size: 1.4rem;
-  font-weight: 700;
-}
-
-.feedback {
-  min-height: 1.6em;
   text-align: center;
 }
 
