@@ -6,6 +6,10 @@ import {
   ADD_EIGHT_OR_NINE_PAST_HUNDRED,
   ADD_EIGHTEEN_TO_THIRTY_NINE,
   ADD_EIGHTEEN_TO_THIRTY_NINE_PAST_HUNDRED,
+  REMOVE_EIGHT_OR_NINE,
+  REMOVE_EIGHT_OR_NINE_PAST_HUNDRED,
+  REMOVE_EIGHTEEN_TO_THIRTY_NINE,
+  REMOVE_EIGHTEEN_TO_THIRTY_NINE_PAST_HUNDRED,
 } from './overshootTiers'
 import type { Star } from './Star'
 import {
@@ -21,6 +25,7 @@ export type CourseId =
   | 'addNearTens'
   | 'subtraction'
   | 'missingPart'
+  | 'subtractNearTens'
   | 'timesFive'
   | 'timesThreeFour'
   | 'timesSixToNine'
@@ -80,7 +85,18 @@ export const ADDITION = {
   revisits: [],
 } as const satisfies Course
 
+/** Ce que les parcours qui vont trop loin puis reviennent ont en commun (ADR 0006). */
+const NEAR_TENS_COMMON = {
+  starsNote: '« 18 à 39 » : seulement les nombres finissant par 8 ou 9.',
+  strategy: 'overshoot',
+  hasSee: false,
+  // La moyenne attendue par le programme pour les procédures, saisie comprise.
+  fluentWithinMs: 12_000,
+  revisits: [],
+} as const
+
 export const ADD_NEAR_TENS = {
+  ...NEAR_TENS_COMMON,
   id: 'addNearTens',
   world: 'moon',
   title: 'Ajouter 9, 19, 29…',
@@ -90,12 +106,6 @@ export const ADD_NEAR_TENS = {
     ADD_EIGHT_OR_NINE_PAST_HUNDRED,
     ADD_EIGHTEEN_TO_THIRTY_NINE_PAST_HUNDRED,
   ],
-  starsNote: '« 18 à 39 » : seulement les nombres finissant par 8 ou 9.',
-  strategy: 'overshoot',
-  hasSee: false,
-  // La moyenne attendue par le programme pour les procédures, saisie comprise (ADR 0006).
-  fluentWithinMs: 12_000,
-  revisits: [],
 } as const satisfies Course
 
 export const SUBTRACTION = {
@@ -119,6 +129,19 @@ export const MISSING_PART = {
   hasSee: true,
   fluentWithinMs: 12_000,
   revisits: ['addition'],
+} as const satisfies Course
+
+export const SUBTRACT_NEAR_TENS = {
+  ...NEAR_TENS_COMMON,
+  id: 'subtractNearTens',
+  world: 'earth',
+  title: 'Retirer 9, 19, 29…',
+  stars: [
+    REMOVE_EIGHT_OR_NINE,
+    REMOVE_EIGHTEEN_TO_THIRTY_NINE,
+    REMOVE_EIGHT_OR_NINE_PAST_HUNDRED,
+    REMOVE_EIGHTEEN_TO_THIRTY_NINE_PAST_HUNDRED,
+  ],
 } as const satisfies Course
 
 /** Ce que les parcours de multiplication ont en commun (ADR 0004). */
@@ -181,6 +204,7 @@ export const CATALOGUE: { readonly [Id in CourseId]: Course & { readonly id: Id 
   addNearTens: ADD_NEAR_TENS,
   subtraction: SUBTRACTION,
   missingPart: MISSING_PART,
+  subtractNearTens: SUBTRACT_NEAR_TENS,
   timesFive: TIMES_FIVE,
   timesThreeFour: TIMES_THREE_FOUR,
   timesSixToNine: TIMES_SIX_TO_NINE,

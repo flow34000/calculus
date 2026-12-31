@@ -4,7 +4,7 @@
   <JumpLine :parts="parts" :jumps="2" />
   <div class="card">
     <p>{{ overshootEquation(parts) }}</p>
-    <p>{{ signed(parts.jump) }}, c’est {{ parts.back }} de trop : on revient.</p>
+    <p>{{ signed(parts.jump) }}, c’est {{ Math.abs(parts.back) }} de trop : on revient.</p>
     <p class="result">{{ written(calculation) }} = {{ parts.result }}</p>
   </div>
   <button type="button" class="primary" @click="$emit('retry')">Je le refais</button>

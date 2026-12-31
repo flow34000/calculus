@@ -4,6 +4,10 @@ import {
   ADD_EIGHT_OR_NINE_PAST_HUNDRED,
   ADD_EIGHTEEN_TO_THIRTY_NINE,
   ADD_EIGHTEEN_TO_THIRTY_NINE_PAST_HUNDRED,
+  REMOVE_EIGHT_OR_NINE,
+  REMOVE_EIGHT_OR_NINE_PAST_HUNDRED,
+  REMOVE_EIGHTEEN_TO_THIRTY_NINE,
+  REMOVE_EIGHTEEN_TO_THIRTY_NINE_PAST_HUNDRED,
 } from './overshootTiers'
 
 /** Tous les calculs qu'un palier peut donner, en balayant le hasard. */
@@ -86,6 +90,78 @@ describe('paliers « aller trop loin puis revenir »', () => {
       ['palier:ajout-18-39', '+ 18 à 39'],
       ['palier:ajout-8-9-passe-100', '+ 8 ou 9, en passant 100'],
       ['palier:ajout-18-39-passe-100', '+ 18 à 39, en passant 100'],
+    ])
+  })
+})
+
+describe('paliers « aller trop loin puis revenir », en retirant', () => {
+  /** Où arrive le grand saut : 30 retirés pour 29. */
+  const landing = (c: { left: number; right: number }) => c.left - Math.ceil(c.right / 10) * 10
+
+  it.each([
+    { tier: REMOVE_EIGHT_OR_NINE, removed: [8, 9], starts: 71, smallest: 11 },
+    {
+      tier: REMOVE_EIGHTEEN_TO_THIRTY_NINE,
+      removed: [18, 19, 28, 29, 38, 39],
+      starts: 64,
+      smallest: 20,
+    },
+  ])('$tier.name : des soustractions qui partent de moins de 100', (expected) => {
+    const calculations = drawable(expected.tier)
+    const starts = sorted(calculations.map((c) => c.left))
+
+    expect(new Set(calculations.map((c) => c.operator))).toEqual(new Set(['subtract']))
+    expect(sorted(calculations.map((c) => c.right))).toEqual(expected.removed)
+    // De 11 à 99, ni par 8 ni par 9, et plus grand que le nombre retiré.
+    expect(starts.filter((start) => start % 10 >= 8)).toEqual([])
+    expect(calculations.filter((c) => c.left <= c.right)).toEqual([])
+    expect([starts.length, starts[0], starts.at(-1)]).toEqual([
+      expected.starts,
+      expected.smallest,
+      97,
+    ])
+  })
+
+  it.each([
+    { tier: REMOVE_EIGHT_OR_NINE_PAST_HUNDRED, removed: [8, 9], starts: 8, largest: 107 },
+    {
+      tier: REMOVE_EIGHTEEN_TO_THIRTY_NINE_PAST_HUNDRED,
+      removed: [18, 19, 28, 29, 38, 39],
+      starts: 32,
+      largest: 137,
+    },
+  ])('$tier.name : d’au moins 100, le grand saut arrive sous 100', (expected) => {
+    const calculations = drawable(expected.tier)
+    const starts = sorted(calculations.map((c) => c.left))
+
+    expect(sorted(calculations.map((c) => c.right))).toEqual(expected.removed)
+    expect(starts.filter((start) => start % 10 >= 8)).toEqual([])
+    expect([starts.length, starts[0], starts.at(-1)]).toEqual([
+      expected.starts,
+      100,
+      expected.largest,
+    ])
+    expect(calculations.filter((c) => landing(c) >= 100)).toEqual([])
+  })
+
+  it('« − 8 ou 9, en passant 100 » n’a que 16 calculs', () => {
+    const calculations = drawable(REMOVE_EIGHT_OR_NINE_PAST_HUNDRED)
+
+    expect(new Set(calculations.map((c) => `${c.left}−${c.right}`)).size).toBe(16)
+  })
+
+  it('a les noms de la carte, et des clés qui ne changent pas', () => {
+    const tiers = [
+      REMOVE_EIGHT_OR_NINE,
+      REMOVE_EIGHTEEN_TO_THIRTY_NINE,
+      REMOVE_EIGHT_OR_NINE_PAST_HUNDRED,
+      REMOVE_EIGHTEEN_TO_THIRTY_NINE_PAST_HUNDRED,
+    ]
+    expect(tiers.map((t) => [t.id, t.name])).toEqual([
+      ['palier:retrait-8-9', '− 8 ou 9'],
+      ['palier:retrait-18-39', '− 18 à 39'],
+      ['palier:retrait-8-9-passe-100', '− 8 ou 9, en passant 100'],
+      ['palier:retrait-18-39-passe-100', '− 18 à 39, en passant 100'],
     ])
   })
 })
