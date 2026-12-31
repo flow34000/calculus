@@ -434,7 +434,7 @@ describe('navigation', () => {
 
     expect(title(app)).toBe('Où partons-nous ?')
     expect(tiles(app)).toEqual(['Cap sur la Lune', 'Retour sur Terre', 'Cap sur Mars'])
-    expect(app.text()).toContain('1 étoile allumée sur 38')
+    expect(app.text()).toContain('1 étoile allumée sur 40')
     expect(app.text()).toContain('2 étoiles allumées sur 36')
     expect(app.findAll('[data-star]')).toHaveLength(0)
   })
@@ -760,22 +760,59 @@ describe('« Ajouter 9, 19, 29… »', () => {
     return [left!, right!]
   }
 
-  it('sa carte va à la Lune, avec ses deux étoiles nommées et la précision sur « 18 à 39 »', async () => {
+  it('sa carte va à la Lune, avec ses quatre étoiles nommées et la précision sur « 18 à 39 »', async () => {
     const app = await openApp(fakeServices(), '/lune')
 
     await open(app, 'Ajouter 9, 19, 29…')
 
     expect(title(app)).toBe('Ajouter 9, 19, 29…')
-    expect(app.findAll('.map text').map((t) => t.text())).toEqual([
-      'La Lune',
+    // Un nom long tient sur deux lignes.
+    const names = app.findAll('.map .name').map((name) =>
+      name
+        .findAll('tspan')
+        .map((line) => line.text())
+        .join(' / '),
+    )
+    expect(names).toEqual([
       '+ 8 ou 9',
       '+ 18 à 39',
+      '+ 8 ou 9 / en passant 100',
+      '+ 18 à 39 / en passant 100',
     ])
+    expect(app.text()).toContain('La Lune')
     expect(app.text()).toContain('« 18 à 39 » : seulement les nombres finissant par 8 ou 9.')
-    expect(app.text()).toContain('0 étoile allumée sur 2')
+    expect(app.text()).toContain('0 étoile allumée sur 4')
     expect(app.find('.map').attributes('aria-label')).toContain(
-      '+ 8 ou 9 : à découvrir, + 18 à 39 : à découvrir',
+      '+ 8 ou 9, en passant 100 : à découvrir',
     )
+  })
+
+  it('saisit une réponse à trois chiffres, au test de départ comme en s’exerçant', async () => {
+    const type138 = async (app: VueWrapper) => {
+      for (const digit of '138') {
+        await app
+          .findAll('.key')
+          .find((key) => key.text() === digit)!
+          .trigger('click')
+      }
+      return app.find('output').text()
+    }
+    const placing = await openApp(fakeServices(), '/lune/ajouter')
+    await press(placing, 'Décoller')
+
+    expect(await type138(placing)).toBe('138')
+
+    const services = fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['addNearTens'] })
+    const practising = await openApp(services, '/lune/ajouter')
+    await press(practising, 'Décoller')
+    const [, added] = shown(practising)
+    const jump = Math.ceil(added / 10) * 10
+    await press(practising, `+ ${jump}`)
+    await press(practising, `− ${jump - added}`)
+    services.clock.set(2)
+    await press(practising, 'Continuer')
+
+    expect(await type138(practising)).toBe('138')
   })
 
   it('ne nomme pas les étoiles des autres parcours', async () => {
@@ -790,8 +827,8 @@ describe('« Ajouter 9, 19, 29… »', () => {
     const app = await openApp(services, '/lune/ajouter')
     await press(app, 'Décoller')
 
-    for (let question = 1; question <= 2; question++) {
-      expect(app.text()).toContain(`Question ${question} sur 2`)
+    for (let question = 1; question <= 4; question++) {
+      expect(app.text()).toContain(`Question ${question} sur 4`)
       await press(app, 'Je ne sais pas encore')
     }
 
@@ -821,8 +858,9 @@ describe('« Ajouter 9, 19, 29… »', () => {
 
     expect(app.text()).toContain('Mission terminée')
     // La première réponse, fausse puis aidée, ne compte pas : un seul palier chauffe.
+    const past = start + Math.ceil(number / 10) * 10 >= 100 ? ', en passant 100' : ''
     expect(app.findAll('.list li').map((li) => li.text())).toEqual([
-      number < 10 ? '+ 8 ou 9' : '+ 18 à 39',
+      `${number < 10 ? '+ 8 ou 9' : '+ 18 à 39'}${past}`,
     ])
     await press(app, 'Voir ma carte')
     expect(app.findAll('[data-star="warm"]')).toHaveLength(1)
@@ -834,7 +872,7 @@ describe('« Ajouter 9, 19, 29… »', () => {
       ...EMPTY_PROGRESS,
       testedCourses: ['addNearTens'],
       lastCourse: 'addNearTens',
-      records: { 'palier:ajout-8-9': lit, 'palier:ajout-18-39': lit },
+      records: { 'palier:ajout-8-9': lit, 'palier:ajout-18-39-passe-100': lit },
     }
     const services = fakeServices()
     const app = await openApp(services, '/adulte')
@@ -846,7 +884,7 @@ describe('« Ajouter 9, 19, 29… »', () => {
     await press(app, 'Remplacer')
 
     expect(services.repository.load()).toEqual(progress)
-    expect(app.text()).toContain('2 étoiles allumées sur 38')
+    expect(app.text()).toContain('2 étoiles allumées sur 40')
     expect(app.text()).toContain('Reprendre\u00a0: Ajouter 9, 19, 29…')
   })
 })

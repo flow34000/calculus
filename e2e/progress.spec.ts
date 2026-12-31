@@ -28,7 +28,7 @@ test('exporter, réinitialiser puis importer la progression', async ({ page }) =
   await page.getByRole('button', { name: 'Réinitialiser' }).click()
   await page.getByRole('button', { name: 'Effacer' }).click()
   const moon = page.getByRole('link', { name: 'Cap sur la Lune' })
-  await expect(moon).toContainText('0 étoile allumée sur 38')
+  await expect(moon).toContainText('0 étoile allumée sur 40')
 
   await page.getByRole('link', { name: 'Espace adulte' }).click()
   const choosing = page.waitForEvent('filechooser')
@@ -38,7 +38,7 @@ test('exporter, réinitialiser puis importer la progression', async ({ page }) =
 
   await expect(page.getByRole('status')).toHaveText('Progression importée')
   await page.reload()
-  await expect(moon).toContainText('1 étoile allumée sur 38')
+  await expect(moon).toContainText('1 étoile allumée sur 40')
   await moon.click()
   await page.getByRole('link', { name: 'Compléter à 10' }).click()
   await expect(page.getByRole('button', { name: '10 minutes' })).toHaveAttribute(

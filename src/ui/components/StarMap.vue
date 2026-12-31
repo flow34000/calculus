@@ -18,13 +18,15 @@
       height="28"
     />
     <text
-      v-for="(name, index) in names"
-      :key="name"
-      :x="point(index).x"
-      :y="point(index).y + 38"
+      v-for="(label, index) in labels"
+      :key="index"
+      :y="label.y"
+      :text-anchor="label.anchor"
       class="name"
     >
-      {{ name }}
+      <tspan v-for="(line, row) in label.lines" :key="line" :x="label.x" :dy="row ? LINE : 0">
+        {{ line }}
+      </tspan>
     </text>
     <g
       v-if="frontier !== -1"
@@ -77,6 +79,8 @@ const journey = computed(() => JOURNEYS[props.world])
 
 /** La largeur et la hauteur que les étoiles occupent. */
 const SPAN = 270
+/** Le milieu de la place qu'elles occupent. */
+const MIDDLE = { x: 46 + SPAN / 2, y: 150 + SPAN / 2 }
 
 /**
  * Une grille à peu près carrée, pour que 36, 20 ou 16 étoiles remplissent la carte et que le trajet
@@ -100,10 +104,33 @@ function point(index: number) {
   return {
     row,
     heading,
-    x: perRow === 1 ? 46 + SPAN / 2 : fromEdge,
-    y: rows === 1 ? 150 + SPAN / 2 : fromStart,
+    x: perRow === 1 ? MIDDLE.x : fromEdge,
+    y: rows === 1 ? MIDDLE.y : fromStart,
   }
 }
+
+/** La hauteur d'une ligne de nom. */
+const LINE = 22
+
+/**
+ * Les noms des étoiles : sur deux lignes quand ils ont une virgule, sous l'étoile dans le haut de la carte
+ * et au-dessus dans le bas, pour éviter la Terre. Ils s'alignent vers l'intérieur de la carte.
+ */
+const labels = computed(() =>
+  (props.names ?? []).map((name, index) => {
+    const { x, y } = point(index)
+    const lines = name.split(', ')
+    const below = y <= MIDDLE.y
+    const side = Math.sign(x - MIDDLE.x)
+    return {
+      lines,
+      anchor: side < 0 ? 'start' : side > 0 ? 'end' : 'middle',
+      // Au-delà de l'étoile, pour laisser un blanc entre les deux noms d'une même ligne.
+      x: x + side * 28,
+      y: below ? y + 38 : y - 24 - (lines.length - 1) * LINE,
+    }
+  }),
+)
 
 /** Du point de départ à la première étoile. */
 function departure(): string {
@@ -167,7 +194,6 @@ const summary = computed(() => {
   paint-order: stroke;
   font-size: 20px;
   font-weight: 700;
-  text-anchor: middle;
 }
 
 .route,

@@ -6,7 +6,11 @@
       <path d="M0 0L-11 -6V6Z" :transform="arc.head" class="head" />
       <text :x="arc.x" :y="arc.y">{{ arc.label }}</text>
     </g>
-    <g v-for="mark in marks" :key="mark.x">
+    <g v-if="hundred" class="hundred">
+      <path :d="`M${hundred} 84v30`" />
+      <text :x="hundred" y="126">100</text>
+    </g>
+    <g v-for="mark in marks" :key="mark.x" class="mark">
       <path :d="`M${mark.x} 93v14`" class="axis" />
       <text :x="mark.x" y="126">{{ mark.number }}</text>
     </g>
@@ -25,6 +29,9 @@ const props = defineProps<{ parts: Overshoot; jumps: 0 | 1 | 2 }>()
 const START = 40
 const LANDING = 280
 const RESULT = 180
+/** Le repère 100, entre les deux nombres qu'il sépare. */
+const BEFORE_RESULT = (START + RESULT) / 2
+const AFTER_RESULT = (RESULT + LANDING) / 2
 
 /** Un arc au-dessus de la ligne, sa pointe dans la direction de l'arrivée. */
 function arc(from: number, to: number, top: number, label: string, labelY: number) {
@@ -56,12 +63,29 @@ const marks = computed(() => {
   ].slice(0, props.jumps + 1)
 })
 
+/** Le grand saut franchit 100 à l'aller, et le retour peut repasser dessous. */
+const crosses = computed(() => {
+  const { start, landing, result } = props.parts
+  const going = start < 100 && landing > 100
+  return { going, returning: going && result < 100 }
+})
+
+/** Où marquer 100, une fois le grand saut tracé, s'il n'est pas déjà l'un des nombres écrits. */
+const hundred = computed(() => {
+  const written = marks.value.some((mark) => mark.number === 100)
+  if (props.jumps === 0 || !crosses.value.going || written) return undefined
+  return crosses.value.returning ? AFTER_RESULT : BEFORE_RESULT
+})
+
 const description = computed(() => {
   const { start, jump, back, landing, result } = props.parts
+  const { going, returning } = crosses.value
+  const jumped = `, on ajoute ${jump} et on arrive à ${landing}${going ? ' en passant 100' : ''}`
+  const cameBack = `, puis on retire ${back}${returning ? ' en repassant 100' : ''} : ${result}`
   return [
     `Ligne : on part de ${start}`,
-    props.jumps > 0 ? `, on ajoute ${jump} et on arrive à ${landing}` : '',
-    props.jumps > 1 ? `, puis on retire ${back} : ${result}` : '',
+    props.jumps > 0 ? jumped : '',
+    props.jumps > 1 ? cameBack : '',
     '.',
   ].join('')
 })
@@ -80,6 +104,17 @@ const description = computed(() => {
   stroke: var(--night);
   stroke-width: 3;
   stroke-linecap: round;
+}
+
+.hundred path {
+  stroke: var(--edge);
+  stroke-width: 3;
+  stroke-dasharray: 5 4;
+}
+
+.hundred text {
+  fill: var(--edge);
+  font-weight: 400;
 }
 
 .jump .arc {

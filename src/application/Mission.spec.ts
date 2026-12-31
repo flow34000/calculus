@@ -990,18 +990,29 @@ describe('« Ajouter 9, 19, 29… »', () => {
     const services = fakeServices()
     const mission = new Mission(services, ADD_NEAR_TENS)
     let elapsed = 0
-    const added: number[] = []
-    for (const seconds of [12, 12.1]) {
+    const asked: [boolean, boolean][] = []
+    for (const seconds of [12, 12.1, 1, 1]) {
       const { calculation, total, strategy } = ofKind(mission, 'placement')
-      expect([total, strategy]).toEqual([2, 'overshoot'])
-      added.push(calculation.right)
+      expect([total, strategy]).toEqual([4, 'overshoot'])
+      const { left, right } = calculation
+      asked.push([right >= 18, left + Math.ceil(right / 10) * 10 >= 100])
       elapsed += seconds
       services.clock.set(elapsed / 60)
       mission.answer(resultOf(calculation))
     }
 
-    expect([added[0]! < 10, added[1]! >= 18]).toEqual([true, true])
-    expect(Object.keys(services.repository.load().records)).toEqual(['palier:ajout-8-9'])
+    // Petit ou grand nombre ajouté, puis le passage de 100.
+    expect(asked).toEqual([
+      [false, false],
+      [true, false],
+      [false, true],
+      [true, true],
+    ])
+    expect(Object.keys(services.repository.load().records)).toEqual([
+      'palier:ajout-8-9',
+      'palier:ajout-8-9-passe-100',
+      'palier:ajout-18-39-passe-100',
+    ])
     expect(services.repository.load().testedCourses).toEqual(['addNearTens'])
   })
 
@@ -1048,12 +1059,17 @@ describe('« Ajouter 9, 19, 29… »', () => {
 
   it('termine en nommant les paliers', () => {
     const { mission, services } = practising()
-    for (let question = 0; question < 2; question++) {
+    for (let question = 0; question < 4; question++) {
       mission.answer(resultOf(ofKind(mission, 'practise').calculation))
-      if (question === 1) services.clock.set(5)
+      if (question === 3) services.clock.set(5)
       mission.next()
     }
 
-    expect(ofKind(mission, 'done').warm.map(starName).toSorted()).toEqual(['+ 18 à 39', '+ 8 ou 9'])
+    expect(ofKind(mission, 'done').warm.map(starName).toSorted()).toEqual([
+      '+ 18 à 39',
+      '+ 18 à 39, en passant 100',
+      '+ 8 ou 9',
+      '+ 8 ou 9, en passant 100',
+    ])
   })
 })
