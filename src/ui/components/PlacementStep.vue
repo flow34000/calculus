@@ -14,7 +14,6 @@
 <script setup lang="ts">
 import type { Step } from '../../application/Mission'
 import { written, writtenNumber } from '../../domain/calculation/Calculation'
-import { strategyOf } from '../../domain/calculation/strategy'
 import { answerDigits } from '../answerDigits'
 import { useTypedNumber } from '../composables/useTypedNumber'
 import Keypad from './Keypad.vue'
@@ -22,7 +21,7 @@ import Keypad from './Keypad.vue'
 const props = defineProps<{ step: Extract<Step, { kind: 'placement' }> }>()
 const emit = defineEmits<{ answer: [value: number] }>()
 
-const maxDigits = answerDigits(strategyOf(props.step.calculation))
+const maxDigits = answerDigits(props.step.strategy)
 const { typed, type, erase, submit: submitTyped } = useTypedNumber(maxDigits)
 const submit = () => submitTyped((value) => emit('answer', value))
 </script>

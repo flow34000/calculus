@@ -8,6 +8,7 @@ import {
   written,
 } from '../domain/calculation/Calculation'
 import {
+  ADD_NEAR_TENS,
   ADDITION,
   MISSING_PART,
   SUBTRACTION,
@@ -17,7 +18,7 @@ import {
   TIMES_THREE_FOUR,
   type Course,
 } from '../domain/course/catalogue'
-import { starId } from '../domain/course/Star'
+import { starId, starName } from '../domain/course/Star'
 import { expectedAnswer, Mission, type Step } from './Mission'
 import { EMPTY_PROGRESS, type Progress } from './ports'
 import { fakeServices } from './testing/fakeServices'
@@ -971,5 +972,88 @@ describe('« × 10 et × 100 »', () => {
       expect(numbers.length).toBeGreaterThanOrEqual(4)
       expect(numbers.filter((number, i) => number === numbers[i - 1])).toEqual([])
     }
+  })
+})
+
+describe('« Ajouter 9, 19, 29… »', () => {
+  const placed = () => fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['addNearTens'] })
+
+  /** Avance jusqu'à la phase « s'exercer » d'une mission de 5 minutes. */
+  function practising(services = placed()) {
+    const mission = new Mission(services, ADD_NEAR_TENS)
+    services.clock.set(2)
+    mission.next()
+    return { mission, services }
+  }
+
+  it('pose une question par palier au test de départ, juste en 12 secondes au plus', () => {
+    const services = fakeServices()
+    const mission = new Mission(services, ADD_NEAR_TENS)
+    let elapsed = 0
+    const added: number[] = []
+    for (const seconds of [12, 12.1]) {
+      const { calculation, total, strategy } = ofKind(mission, 'placement')
+      expect([total, strategy]).toEqual([2, 'overshoot'])
+      added.push(calculation.right)
+      elapsed += seconds
+      services.clock.set(elapsed / 60)
+      mission.answer(resultOf(calculation))
+    }
+
+    expect([added[0]! < 10, added[1]! >= 18]).toEqual([true, true])
+    expect(Object.keys(services.repository.load().records)).toEqual(['palier:ajout-8-9'])
+    expect(services.repository.load().testedCourses).toEqual(['addNearTens'])
+  })
+
+  it('n’a pas de « voir », et « comprendre » dure 4 minutes sur 10', () => {
+    const services = placed()
+    services.repository.save({ ...services.repository.load(), duration: 10 })
+    const mission = new Mission(services, ADD_NEAR_TENS)
+
+    const kinds = [0, 3.9, 4, 8.9, 9].map((minutes) => {
+      services.clock.set(minutes)
+      mission.next()
+      return mission.step.kind
+    })
+
+    expect(kinds).toEqual(['understand', 'understand', 'practise', 'practise', 'done'])
+  })
+
+  it('ne pose que « 47 + 38 = ? », sans reposer aussitôt le même départ', () => {
+    const { mission } = practising({ ...placed(), random: seeded(7) })
+
+    let previous: number | undefined
+    for (let question = 0; question < 200; question++) {
+      const { calculation, format } = ofKind(mission, 'practise')
+      expect([calculation.operator, format]).toEqual(['add', 'result'])
+      expect([8, 9]).toContain(calculation.right % 10)
+      expect(calculation.left).not.toBe(previous)
+      previous = calculation.left
+      mission.next()
+    }
+  })
+
+  it('ne reprend aucun calcul d’un autre parcours', () => {
+    const touched = { streak: 1, successDays: ['a'], touched: true, lit: false }
+    const services = { ...placed(), random: () => 0 }
+    const records = Object.fromEntries(ADDITION.stars.map((c) => [calculationId(c), touched]))
+    services.repository.save({ ...services.repository.load(), records })
+    const { mission } = practising(services)
+
+    for (let question = 0; question < 8; question++) {
+      expect(ofKind(mission, 'practise').calculation.right % 10).toBeGreaterThanOrEqual(8)
+      mission.next()
+    }
+  })
+
+  it('termine en nommant les paliers', () => {
+    const { mission, services } = practising()
+    for (let question = 0; question < 2; question++) {
+      mission.answer(resultOf(ofKind(mission, 'practise').calculation))
+      if (question === 1) services.clock.set(5)
+      mission.next()
+    }
+
+    expect(ofKind(mission, 'done').warm.map(starName).toSorted()).toEqual(['+ 18 à 39', '+ 8 ou 9'])
   })
 })

@@ -5,6 +5,7 @@ import { downToTen } from '../calculation/downToTen'
 import { halfOfTen } from '../calculation/halfOfTen'
 import { makeTen } from '../calculation/makeTen'
 import { missingPart } from '../calculation/missingPart'
+import { overshoot } from '../calculation/overshoot'
 import { slideDigits } from '../calculation/slideDigits'
 import {
   COURSES,
@@ -16,7 +17,7 @@ import {
 import { calculationFor, starId, starName } from './Star'
 
 /** Ce qui découpe les calculs de chaque stratégie, et refuse ceux qu'elle ne sait pas traiter. */
-const DECOMPOSE = { makeTen, downToTen, missingPart, halfOfTen, cutRows, slideDigits }
+const DECOMPOSE = { makeTen, downToTen, missingPart, halfOfTen, cutRows, slideDigits, overshoot }
 
 describe('catalogue des parcours', () => {
   it.each(COURSES)('$id : sa stratégie vaut pour chacun de ses calculs', (course) => {
@@ -30,6 +31,7 @@ describe('catalogue des parcours', () => {
   it('range chaque parcours dans son monde, sous son titre', () => {
     expect(COURSES.map(({ world, title }) => [world, title])).toEqual([
       ['moon', 'Compléter à 10'],
+      ['moon', 'Ajouter 9, 19, 29…'],
       ['earth', 'Redescendre à 10'],
       ['earth', 'Trouver ce qui manque'],
       ['mars', 'Le 5'],
