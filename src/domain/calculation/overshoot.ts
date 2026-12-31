@@ -5,7 +5,8 @@ const LARGEST_AMOUNT = 39
 
 /**
  * 47 + 38 = 47 + 40 − 2, ou 63 − 29 = 63 − 30 + 1 : un grand saut qui va trop loin, puis un retour.
- * Les trois nombres qui disent un saut portent son signe : négatif quand on retire.
+ * `amount`, `jump` et `back` portent le signe de leur propre déplacement : négatif vers les nombres
+ * plus petits.
  */
 export interface Overshoot {
   readonly start: number

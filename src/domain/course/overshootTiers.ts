@@ -8,10 +8,10 @@ const EIGHTEEN_TO_THIRTY_NINE = [18, 19, 28, 29, 38, 39]
 
 /** Un départ finissant par 0 ou 1 rendrait l'ajout direct (ADR 0006). */
 const ADDING_STARTS = between(11, 99).filter((start) => start % 10 > 1)
-/** De même pour un retrait avec un départ finissant par 8 ou 9. Il va au-delà de 100 (ADR 0006). */
+/** De même pour un retrait avec un départ finissant par 8 ou 9. Ces départs vont jusqu'à 137. */
 const REMOVING_STARTS = between(11, 138).filter((start) => start % 10 < 8)
 
-/** Le départ d'abord, puis un des nombres avec lesquels `calculationOf` donne un calcul du palier. */
+/** Le départ d'abord, puis un des calculs du palier qui partent de lui. */
 function overshootTier(
   slug: string,
   name: string,

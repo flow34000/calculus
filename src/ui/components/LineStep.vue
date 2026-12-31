@@ -55,18 +55,19 @@ function choose(choice: number) {
 const adding = parts.jump > 0
 /** Ce que le grand saut vient de faire. */
 const jumped = adding ? 'ajouté' : 'retiré'
-const amount = Math.abs(parts.amount)
-const ten = Math.abs(parts.jump)
+/** Sans leur signe : « 29 » et « 30 ». */
+const size = Math.abs(parts.amount)
+const jumpSize = Math.abs(parts.jump)
 
 const prompt = computed(() => {
   if (found.value === 0) return 'Quel grand saut, pour aller un peu trop loin ?'
-  if (found.value === 1) return `Tu as ${jumped} ${ten} au lieu de ${amount}.`
+  if (found.value === 1) return `Tu as ${jumped} ${jumpSize} au lieu de ${size}.`
   return 'Tu y es !'
 })
 
 /** Un grand saut plus court que ce qu'on ajoute ou retire. */
 function tooShort(choice: number) {
-  const lead = adding ? `c’est moins que ${signed(parts.amount)}` : `tu retires moins que ${amount}`
+  const lead = adding ? `c’est moins que ${signed(parts.amount)}` : `tu retires moins que ${size}`
   return `${signed(choice)}, ${lead} : on veut aller un peu trop loin.`
 }
 
@@ -74,16 +75,16 @@ const feedback = computed(() => {
   const choice = missed.value
   if (choice === undefined) return found.value === 1 ? 'Comment revenir ?' : ''
   if (found.value === 0) {
-    return Math.abs(choice) < amount
+    return Math.abs(choice) < size
       ? tooShort(choice)
-      : `${signed(choice)}, c’est beaucoup trop : prends la dizaine juste après ${amount}.`
+      : `${signed(choice)}, c’est beaucoup trop : prends la dizaine juste après ${size}.`
   }
   // Dans le sens du grand saut, le retour s'éloigne encore.
   const further = Math.sign(choice) === Math.sign(parts.jump)
   const wayBack = adding ? 'en arrière' : 'dans l’autre sens'
   return further
     ? `${signed(choice)} t’emmène encore plus loin : il faut revenir ${wayBack}.`
-    : `Pas ${signed(choice)}. De ${amount} à ${ten}, combien y a-t-il\u00a0? C’est ce que tu as ${jumped} en trop.`
+    : `Pas ${signed(choice)}. De ${size} à ${jumpSize}, combien y a-t-il\u00a0? C’est ce que tu as ${jumped} en trop.`
 })
 </script>
 

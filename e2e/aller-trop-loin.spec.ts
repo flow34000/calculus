@@ -38,7 +38,7 @@ interface Course {
   readonly resultOf: (left: number, right: number) => number
   /** Le calcul affiché passe-t-il 100 ? */
   readonly pastHundred: (calculation: [number, number]) => boolean
-  /** Avec le plus grand hasard, puis avec un petit : un calcul que la mission doit poser. */
+  /** Un calcul que la mission doit poser quand le hasard est au plus haut. */
   readonly largest: string
 }
 
@@ -140,7 +140,9 @@ for (const course of COURSES) {
       await fitsScreen(page)
       await answer(page, 1)
       await page.getByRole('button', { name: 'Montre-moi' }).click()
-      await expect(page.getByRole('img', { name: /^Ligne.*puis on/ })).toBeInViewport({ ratio: 1 })
+      await expect(
+        page.getByRole('img', { name: /^Ligne.*puis on (retire|ajoute)/ }),
+      ).toBeInViewport({ ratio: 1 })
       const refaire = page.getByRole('button', { name: 'Je le refais' })
       await expect(refaire).toBeInViewport({ ratio: 1 })
       await fitsScreen(page)

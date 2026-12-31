@@ -46,7 +46,7 @@ Les étoiles des captures viennent d'une progression fictive.
 | Cap sur la Lune  | Ajouter 9, 19, 29…    | 4 paliers : un nombre à deux chiffres, plus 8 à 39 finissant par 8 ou 9  | Aller trop loin puis revenir : 47 + 38 = 47 + 40 − 2 |
 | Retour sur Terre | Redescendre à 10      | les 20 soustractions où l'on retire peu                                  | « Make 10 » : 13 − 5 = 13 − 3 − 2                    |
 | Retour sur Terre | Trouver ce qui manque | les 16 où l'on retire plus qu'il ne reste                                | « Missing Part » : de 9 à 12, il manque 1 + 2 = 3    |
-| Retour sur Terre | Retirer 9, 19, 29…    | 4 paliers : moins 8 à 39 finissant par 8 ou 9, en partant de 138 au plus | Aller trop loin puis revenir : 63 − 29 = 63 − 30 + 1 |
+| Retour sur Terre | Retirer 9, 19, 29…    | 4 paliers : moins 8 à 39 finissant par 8 ou 9, en partant de 137 au plus | Aller trop loin puis revenir : 63 − 29 = 63 − 30 + 1 |
 | Cap sur Mars     | Le 5                  | les 7 calculs avec 5, de 5 × 3 à 5 × 9                                   | La moitié de 10 rangées : 5 × 8 est la moitié de 80  |
 | Cap sur Mars     | 3 et 4                | les 11 autres calculs avec 3 ou 4                                        | 2 rangées + 1, ou 2 + 2 : 3 × 8 = 16 + 8             |
 | Cap sur Mars     | 6 à 9                 | les 10 calculs qui restent, de 6 × 6 à 9 × 9                             | 5 rangées + le reste : 7 × 8 = 40 + 16               |

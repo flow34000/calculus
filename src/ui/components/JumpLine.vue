@@ -30,12 +30,12 @@ const props = defineProps<{ parts: Overshoot; jumps: 0 | 1 | 2 }>()
  * y croissent vers la droite : en retirant, tout se place en miroir.
  */
 const place = (x: number) => (props.parts.jump > 0 ? x : 320 - x)
-const START = computed(() => place(40))
-const LANDING = computed(() => place(280))
-const RESULT = computed(() => place(180))
+const startX = computed(() => place(40))
+const landingX = computed(() => place(280))
+const resultX = computed(() => place(180))
 /** Le repère 100, entre les deux nombres qu'il sépare. */
-const BEFORE_RESULT = computed(() => (START.value + RESULT.value) / 2)
-const AFTER_RESULT = computed(() => (RESULT.value + LANDING.value) / 2)
+const beforeResult = computed(() => (startX.value + resultX.value) / 2)
+const afterResult = computed(() => (resultX.value + landingX.value) / 2)
 
 /** Un arc au-dessus de la ligne, sa pointe dans la direction de l'arrivée. */
 function arc(from: number, to: number, top: number, label: string, labelY: number) {
@@ -53,21 +53,24 @@ function arc(from: number, to: number, top: number, label: string, labelY: numbe
 const arcs = computed(() => {
   const { jump, back } = props.parts
   return [
-    arc(START.value, LANDING.value, -50, signed(jump), 18),
-    arc(LANDING.value, RESULT.value, 62, signed(back), 74),
+    arc(startX.value, landingX.value, -50, signed(jump), 18),
+    arc(landingX.value, resultX.value, 62, signed(back), 74),
   ].slice(0, props.jumps)
 })
 
 const marks = computed(() => {
   const { start, landing, result } = props.parts
   return [
-    { x: START.value, number: start },
-    { x: LANDING.value, number: landing },
-    { x: RESULT.value, number: result },
+    { x: startX.value, number: start },
+    { x: landingX.value, number: landing },
+    { x: resultX.value, number: result },
   ].slice(0, props.jumps + 1)
 })
 
-/** Le grand saut franchit 100 à l'aller, et le retour peut le repasser. */
+/**
+ * Le grand saut franchit 100 à l'aller, et le retour peut le repasser. Partir de 100 ou y arriver
+ * n'est pas le franchir, même si un palier compte 100 avec les nombres au-dessus (ADR 0006).
+ */
 const crosses = computed(() => {
   const { start, landing, result } = props.parts
   const going = (start - 100) * (landing - 100) < 0
@@ -78,7 +81,7 @@ const crosses = computed(() => {
 const hundred = computed(() => {
   const written = marks.value.some((mark) => mark.number === 100)
   if (props.jumps === 0 || !crosses.value.going || written) return undefined
-  return crosses.value.returning ? AFTER_RESULT.value : BEFORE_RESULT.value
+  return crosses.value.returning ? afterResult.value : beforeResult.value
 })
 
 const description = computed(() => {
