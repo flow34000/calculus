@@ -788,10 +788,8 @@ describe('« Ajouter 9, 19, 29… »', () => {
   })
 
   it('saisit une réponse à trois chiffres, au test de départ comme en s’exerçant', async () => {
-    const app = await openApp(fakeServices(), '/lune/ajouter')
-    await press(app, 'Décoller')
-    const typed = async (digits: string) => {
-      for (const digit of digits) {
+    const type138 = async (app: VueWrapper) => {
+      for (const digit of '138') {
         await app
           .findAll('.key')
           .find((key) => key.text() === digit)!
@@ -799,12 +797,11 @@ describe('« Ajouter 9, 19, 29… »', () => {
       }
       return app.find('output').text()
     }
+    const placing = await openApp(fakeServices(), '/lune/ajouter')
+    await press(placing, 'Décoller')
 
-    expect(await typed('138')).toBe('138')
+    expect(await type138(placing)).toBe('138')
 
-    for (let question = 1; question <= 4; question++) await press(app, 'Je ne sais pas encore')
-    app.vm.$router.back()
-    await flushPromises()
     const services = fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['addNearTens'] })
     const practising = await openApp(services, '/lune/ajouter')
     await press(practising, 'Décoller')
@@ -814,14 +811,8 @@ describe('« Ajouter 9, 19, 29… »', () => {
     await press(practising, `− ${jump - added}`)
     services.clock.set(2)
     await press(practising, 'Continuer')
-    for (const digit of '138') {
-      await practising
-        .findAll('.key')
-        .find((key) => key.text() === digit)!
-        .trigger('click')
-    }
 
-    expect(practising.find('output').text()).toBe('138')
+    expect(await type138(practising)).toBe('138')
   })
 
   it('ne nomme pas les étoiles des autres parcours', async () => {

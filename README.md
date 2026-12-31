@@ -64,6 +64,8 @@ forme (voir l'[ADR 0005](docs/adr/0005-etoiles-par-palier.md)) :
   puis les mêmes « en passant 100 ». Le départ va de 11 à 99, sans finir par 0 ni par 1, et les
   résultats vont jusqu'à 138 (voir l'[ADR 0006](docs/adr/0006-aller-trop-loin-puis-revenir.md)).
 
+« Faire le point » nomme alors les paliers, et non des calculs.
+
 ### La navigation
 
 L'accueil montre une tuile par monde, avec ses étoiles allumées. Un monde montre ses parcours, et un
