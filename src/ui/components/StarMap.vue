@@ -18,13 +18,15 @@
       height="28"
     />
     <text
-      v-for="(name, index) in names"
-      :key="name"
-      :x="point(index).x"
-      :y="point(index).y + 38"
+      v-for="(label, index) in labels"
+      :key="index"
+      :y="label.y"
+      :text-anchor="label.anchor"
       class="name"
     >
-      {{ name }}
+      <tspan v-for="(line, row) in label.lines" :key="line" :x="label.x" :dy="row ? LINE : 0">
+        {{ line }}
+      </tspan>
     </text>
     <g
       v-if="frontier !== -1"
@@ -105,6 +107,29 @@ function point(index: number) {
   }
 }
 
+/** La hauteur d'une ligne de nom. */
+const LINE = 22
+
+/**
+ * Les noms des étoiles : sur deux lignes quand ils sont longs, sous l'étoile dans le haut de la carte
+ * et au-dessus dans le bas, pour éviter la Terre. Ils s'alignent vers l'intérieur de la carte.
+ */
+const labels = computed(() =>
+  (props.names ?? []).map((name, index) => {
+    const { x, y } = point(index)
+    const lines = name.split(', ')
+    const below = y <= 150 + SPAN / 2
+    const side = Math.sign(x - (46 + SPAN / 2))
+    return {
+      lines,
+      anchor: side < 0 ? 'start' : side > 0 ? 'end' : 'middle',
+      // Au-delà de l'étoile, pour laisser un blanc entre les deux noms d'une même ligne.
+      x: x + side * 28,
+      y: below ? y + 38 : y - 24 - (lines.length - 1) * LINE,
+    }
+  }),
+)
+
 /** Du point de départ à la première étoile. */
 function departure(): string {
   const { homeward } = journey.value
@@ -167,7 +192,6 @@ const summary = computed(() => {
   paint-order: stroke;
   font-size: 20px;
   font-weight: 700;
-  text-anchor: middle;
 }
 
 .route,

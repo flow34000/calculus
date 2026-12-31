@@ -71,6 +71,70 @@ describe('Comprendre avec la ligne à sauts', () => {
   })
 })
 
+describe('la ligne à sauts et le passage de 100', () => {
+  /** Les nombres écrits sous la ligne, de gauche à droite. */
+  const numbers = (step: VueWrapper) =>
+    step
+      .findAll('.mark text, .hundred text')
+      .toSorted((a, b) => Number(a.attributes('x')) - Number(b.attributes('x')))
+      .map((text) => text.text())
+
+  it('marque 100 quand le grand saut le franchit, sans le montrer avant', async () => {
+    const step = show(95, 8)
+    expect(numbers(step)).toEqual(['95'])
+
+    await press(step, '+ 10')
+    expect(numbers(step)).toEqual(['95', '100', '105'])
+    expect(line(step)).toBe(
+      'Ligne : on part de 95, on ajoute 10 et on arrive à 105 en passant 100.',
+    )
+
+    await press(step, '− 2')
+    expect(numbers(step)).toEqual(['95', '100', '103', '105'])
+    expect(line(step)).toBe(
+      'Ligne : on part de 95, on ajoute 10 et on arrive à 105 en passant 100, puis on retire 2 : 103.',
+    )
+  })
+
+  it('n’écrit 100 qu’une fois quand c’est le résultat, sans l’annoncer avant le retour', async () => {
+    const step = show(92, 8)
+
+    await press(step, '+ 10')
+    expect(numbers(step)).toEqual(['92', '100', '102'])
+    const crossing = step.find('.hundred text').attributes('x')
+
+    await press(step, '− 2')
+    expect(numbers(step)).toEqual(['92', '100', '102'])
+    expect(step.find('.hundred').exists()).toBe(false)
+    // Le repère n'était pas déjà à la place du résultat.
+    expect(step.findAll('.mark text').at(-1)!.attributes('x')).not.toBe(crossing)
+  })
+
+  it('marque 100 au retour quand il repasse dessous', async () => {
+    const step = show(61, 38)
+
+    await press(step, '+ 40')
+    await press(step, '− 2')
+
+    expect(numbers(step)).toEqual(['61', '99', '100', '101'])
+    expect(line(step)).toBe(
+      'Ligne : on part de 61, on ajoute 40 et on arrive à 101 en passant 100, puis on retire 2 en repassant 100 : 99.',
+    )
+  })
+
+  it.each([
+    [47, 38],
+    [89, 9],
+  ])('ne marque pas 100 pour %i + %i', async (left, right) => {
+    const step = show(left, right)
+
+    await press(step, `+ ${Math.ceil(right / 10) * 10}`)
+
+    expect(numbers(step)).not.toContain('100')
+    expect(line(step)).not.toContain('passant')
+  })
+})
+
 describe('aide de la ligne à sauts', () => {
   it('montre la ligne déjà tracée, sans rien à toucher avant de refaire', async () => {
     const step = mount(LineHelpStep, {

@@ -1,7 +1,12 @@
 import { crossingTenAdditions, crossingTenSubtractions } from '../calculation/crossingTen'
 import { strategyOf, type Strategy } from '../calculation/strategy'
 import { fiveTimes, sixToNineTimes, threeAndFourTimes } from '../calculation/tables'
-import { ADD_EIGHT_OR_NINE, ADD_EIGHTEEN_TO_THIRTY_NINE } from './overshootTiers'
+import {
+  ADD_EIGHT_OR_NINE,
+  ADD_EIGHT_OR_NINE_PAST_HUNDRED,
+  ADD_EIGHTEEN_TO_THIRTY_NINE,
+  ADD_EIGHTEEN_TO_THIRTY_NINE_PAST_HUNDRED,
+} from './overshootTiers'
 import type { Star } from './Star'
 import {
   ONE_DIGIT_TIMES_HUNDRED,
@@ -79,7 +84,12 @@ export const ADD_NEAR_TENS = {
   id: 'addNearTens',
   world: 'moon',
   title: 'Ajouter 9, 19, 29…',
-  stars: [ADD_EIGHT_OR_NINE, ADD_EIGHTEEN_TO_THIRTY_NINE],
+  stars: [
+    ADD_EIGHT_OR_NINE,
+    ADD_EIGHTEEN_TO_THIRTY_NINE,
+    ADD_EIGHT_OR_NINE_PAST_HUNDRED,
+    ADD_EIGHTEEN_TO_THIRTY_NINE_PAST_HUNDRED,
+  ],
   starsNote: '« 18 à 39 » : seulement les nombres finissant par 8 ou 9.',
   strategy: 'overshoot',
   hasSee: false,
