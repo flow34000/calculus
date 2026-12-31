@@ -34,12 +34,11 @@ export interface Exercise {
 }
 
 export type Step =
-  | {
+  | ({
       readonly kind: 'placement'
-      readonly calculation: Calculation
       readonly rank: number
       readonly total: number
-    }
+    } & Exercise)
   | {
       readonly kind: 'tens'
       readonly numbers: TenHunt
@@ -85,6 +84,7 @@ const ASKED_WITH_GAP: Record<Strategy, boolean> = {
   halfOfTen: true,
   cutRows: true,
   slideDigits: true,
+  overshoot: false,
 }
 const RECENT_SIZE = 4
 /** La part des questions de « s'exercer » données aux étoiles d'un autre parcours. */
@@ -222,7 +222,8 @@ export class Mission {
     const star = stars[rank - 1]!
     const total = Math.min(PLACEMENT_SIZE, stars.length)
     this.askedStar = star
-    return { kind: 'placement', calculation: this.pose(star), rank, total }
+    const { strategy } = this.course
+    return { kind: 'placement', calculation: this.pose(star), strategy, rank, total }
   }
 
   private nextStep(): Step {

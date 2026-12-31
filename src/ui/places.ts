@@ -25,6 +25,7 @@ export interface WorldPlace {
 const WORLD_PATHS: Record<WorldId, string> = { moon: '/lune', earth: '/terre', mars: '/mars' }
 const COURSE_SLUGS: Record<CourseId, string> = {
   addition: 'completer',
+  addNearTens: 'ajouter',
   subtraction: 'redescendre',
   missingPart: 'manque',
   timesFive: 'cinq',

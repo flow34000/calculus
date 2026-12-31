@@ -11,7 +11,13 @@ const text = (wrapper: { text(): string }) => wrapper.text().replace(/\s/g, '')
 
 describe('écriture des calculs', () => {
   it('au test de départ', () => {
-    const step = { kind: 'placement', calculation, rank: 1, total: 10 } as const
+    const step = {
+      kind: 'placement',
+      strategy: 'makeTen',
+      calculation,
+      rank: 1,
+      total: 10,
+    } as const
 
     expect(text(mount(PlacementStep, { props: { step } }))).toContain('13−5=?')
   })

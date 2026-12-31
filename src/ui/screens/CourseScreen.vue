@@ -4,7 +4,8 @@
       <h1 class="title">{{ place.course.title }}</h1>
     </ScreenHeader>
     <p class="count">{{ summary }}</p>
-    <StarMap :stars="states" :world="place.course.world" />
+    <p v-if="place.course.starsNote" class="count note">{{ place.course.starsNote }}</p>
+    <StarMap :stars="states" :world="place.course.world" :names="names" />
     <ul class="legend">
       <li v-for="item in LEGEND" :key="item.state">
         <StarIcon :state="item.state" class="icon" />{{ item.label }}
@@ -30,7 +31,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { starId } from '../../domain/course/Star'
+import { starId, starName } from '../../domain/course/Star'
 import { NEW_RECORD, starState, type StarState } from '../../domain/mastery/CalculationRecord'
 import { countLit } from '../../domain/mastery/countLit'
 import type { Duration } from '../../domain/session/sessionPlan'
@@ -55,6 +56,11 @@ const { records, duration: savedDuration } = repository.load()
 const states = computed(() =>
   props.place.course.stars.map((star) => starState(records[starId(star)] ?? NEW_RECORD)),
 )
+/** Les noms des étoiles, quand le parcours a une précision à donner à leur sujet. */
+const names = computed(() => {
+  const { starsNote, stars } = props.place.course
+  return starsNote ? stars.map(starName) : undefined
+})
 const summary = computed(() => {
   const { stars } = props.place.course
   return litSummary(countLit(stars, records), stars.length)
@@ -102,6 +108,11 @@ function choose(choice: Duration) {
 .icon {
   width: 1.125rem;
   height: 1.125rem;
+}
+
+.note {
+  font-size: 0.9rem;
+  text-wrap: balance;
 }
 
 .durations {

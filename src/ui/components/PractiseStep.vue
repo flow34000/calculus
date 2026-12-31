@@ -44,6 +44,7 @@ const PICTURES: Record<Strategy, string> = {
   halfOfTen: 'le rectangle',
   cutRows: 'le rectangle',
   slideDigits: 'le tableau',
+  overshoot: 'la ligne',
 }
 const picture = computed(() => PICTURES[props.step.strategy])
 

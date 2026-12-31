@@ -434,17 +434,17 @@ describe('navigation', () => {
 
     expect(title(app)).toBe('Où partons-nous ?')
     expect(tiles(app)).toEqual(['Cap sur la Lune', 'Retour sur Terre', 'Cap sur Mars'])
-    expect(app.text()).toContain('1 étoile allumée sur 36')
+    expect(app.text()).toContain('1 étoile allumée sur 38')
     expect(app.text()).toContain('2 étoiles allumées sur 36')
     expect(app.findAll('[data-star]')).toHaveLength(0)
   })
 
-  it('un monde montre ses parcours, même s’il n’en a qu’un', async () => {
+  it('un monde montre ses parcours, dans l’ordre d’apprentissage', async () => {
     const app = await openApp()
 
     await open(app, 'Cap sur la Lune')
     expect(title(app)).toBe('Cap sur la Lune')
-    expect(tiles(app)).toEqual(['Compléter à 10'])
+    expect(tiles(app)).toEqual(['Compléter à 10', 'Ajouter 9, 19, 29…'])
 
     await press(app, 'Revenir à l’accueil')
     await open(app, 'Retour sur Terre')
@@ -750,6 +750,104 @@ describe('« × 10 et × 100 »', () => {
     expect(services.repository.load()).toEqual(progress)
     expect(app.text()).toContain('2 étoiles allumées sur 32')
     expect(app.text()).toContain('Reprendre\u00a0: × 10 et × 100')
+  })
+})
+
+describe('« Ajouter 9, 19, 29… »', () => {
+  /** Les deux nombres de l’addition affichée. */
+  function shown(app: VueWrapper): [number, number] {
+    const [left, right] = app.find('.equation').text().match(/\d+/g)!.map(Number)
+    return [left!, right!]
+  }
+
+  it('sa carte va à la Lune, avec ses deux étoiles nommées et la précision sur « 18 à 39 »', async () => {
+    const app = await openApp(fakeServices(), '/lune')
+
+    await open(app, 'Ajouter 9, 19, 29…')
+
+    expect(title(app)).toBe('Ajouter 9, 19, 29…')
+    expect(app.findAll('.map text').map((t) => t.text())).toEqual([
+      'La Lune',
+      '+ 8 ou 9',
+      '+ 18 à 39',
+    ])
+    expect(app.text()).toContain('« 18 à 39 » : seulement les nombres finissant par 8 ou 9.')
+    expect(app.text()).toContain('0 étoile allumée sur 2')
+    expect(app.find('.map').attributes('aria-label')).toContain(
+      '+ 8 ou 9 : à découvrir, + 18 à 39 : à découvrir',
+    )
+  })
+
+  it('ne nomme pas les étoiles des autres parcours', async () => {
+    const app = await openApp(fakeServices(), '/mars/dix-cent')
+
+    expect(app.findAll('.map text').map((t) => t.text())).toEqual(['Mars'])
+    expect(app.text()).not.toContain('seulement les nombres')
+  })
+
+  it('une mission : test de départ, ligne à sauts, aide, bilan avec le nom des paliers', async () => {
+    const services = fakeServices()
+    const app = await openApp(services, '/lune/ajouter')
+    await press(app, 'Décoller')
+
+    for (let question = 1; question <= 2; question++) {
+      expect(app.text()).toContain(`Question ${question} sur 2`)
+      await press(app, 'Je ne sais pas encore')
+    }
+
+    expect(app.text()).toContain('Comprendre, étape 1 sur 3')
+    const [, added] = shown(app)
+    const jump = Math.ceil(added / 10) * 10
+    await press(app, `+ ${jump}`)
+    await press(app, `− ${jump - added}`)
+    services.clock.set(2)
+    await press(app, 'Continuer')
+
+    expect(app.text()).toContain('S’exercer, étape 2 sur 3')
+    const [first, plus] = shown(app)
+    await answer(app, 1)
+    await press(app, 'Montre-moi')
+    expect(app.text()).toContain('Regarde la ligne')
+    await press(app, 'Je le refais')
+    expect(app.text()).toContain('Je veux voir la ligne')
+    await answer(app, first + plus)
+    expect(app.text()).toContain(`Oui, c’est ${first + plus}`)
+
+    await press(app, 'Suivant')
+    const [start, number] = shown(app)
+    await answer(app, start + number)
+    services.clock.set(5)
+    await press(app, 'Suivant')
+
+    expect(app.text()).toContain('Mission terminée')
+    // La première réponse, fausse puis aidée, ne compte pas : un seul palier chauffe.
+    expect(app.findAll('.list li').map((li) => li.text())).toEqual([
+      number < 10 ? '+ 8 ou 9' : '+ 18 à 39',
+    ])
+    await press(app, 'Voir ma carte')
+    expect(app.findAll('[data-star="warm"]')).toHaveLength(1)
+  })
+
+  it('l’Espace adulte compte ses étoiles, à l’export comme à l’import', async () => {
+    const lit = { streak: 3, successDays: ['a', 'b'], touched: true, lit: true }
+    const progress: Progress = {
+      ...EMPTY_PROGRESS,
+      testedCourses: ['addNearTens'],
+      lastCourse: 'addNearTens',
+      records: { 'palier:ajout-8-9': lit, 'palier:ajout-18-39': lit },
+    }
+    const services = fakeServices()
+    const app = await openApp(services, '/adulte')
+
+    await chooseFile(app, writeBackup(progress, '2026-12-20'))
+    expect(app.text()).toContain(
+      'Dans le fichier du 20/12/2026 : 2 sur la Lune, 0 sur Terre, 0 sur Mars',
+    )
+    await press(app, 'Remplacer')
+
+    expect(services.repository.load()).toEqual(progress)
+    expect(app.text()).toContain('2 étoiles allumées sur 38')
+    expect(app.text()).toContain('Reprendre\u00a0: Ajouter 9, 19, 29…')
   })
 })
 

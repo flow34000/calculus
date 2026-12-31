@@ -17,6 +17,15 @@
       width="28"
       height="28"
     />
+    <text
+      v-for="(name, index) in names"
+      :key="name"
+      :x="point(index).x"
+      :y="point(index).y + 38"
+      class="name"
+    >
+      {{ name }}
+    </text>
     <g
       v-if="frontier !== -1"
       :transform="`translate(${point(frontier).x} ${point(frontier).y}) scale(${point(frontier).heading} 1)`"
@@ -57,8 +66,19 @@ const JOURNEYS: Record<WorldId, Journey> = {
   mars: { top: 'mars', label: 'Mars', homeward: false },
 }
 
-const props = defineProps<{ stars: readonly StarState[]; world: WorldId }>()
+const props = defineProps<{
+  stars: readonly StarState[]
+  world: WorldId
+  /** Le nom de chaque étoile, quand la carte les nomme. */
+  names?: readonly string[] | undefined
+}>()
 const journey = computed(() => JOURNEYS[props.world])
+
+const STATE_NAMES: Record<StarState, string> = {
+  new: 'à découvrir',
+  warm: 'ça chauffe',
+  known: 'je le sais',
+}
 
 /** La largeur et la hauteur que les étoiles occupent. */
 const SPAN = 270
@@ -130,7 +150,10 @@ const summary = computed(() => {
   const warm = count('warm')
   const lit = `${known} ${known === 1 ? 'étoile allumée' : 'étoiles allumées'}`
   const heating = `${warm} ${warm === 1 ? 'qui chauffe' : 'qui chauffent'}`
-  return `Carte : ${lit}, ${heating}, ${count('new')} à découvrir`
+  const counts = `Carte : ${lit}, ${heating}, ${count('new')} à découvrir`
+  if (!props.names) return counts
+  const named = props.names.map((name, index) => `${name} : ${STATE_NAMES[props.stars[index]!]}`)
+  return `${counts}. ${named.join(', ')}`
 })
 </script>
 
@@ -139,6 +162,17 @@ const summary = computed(() => {
   width: 100%;
   min-height: 0;
   flex: 1;
+}
+
+/* Le halo garde le nom lisible quand la route passe derrière. */
+.name {
+  fill: var(--white);
+  stroke: var(--night);
+  stroke-width: 8;
+  paint-order: stroke;
+  font-size: 20px;
+  font-weight: 700;
+  text-anchor: middle;
 }
 
 .route,

@@ -2,6 +2,8 @@ import { h, type Component, type VNode } from 'vue'
 import type { Step } from '../application/Mission'
 import type { Strategy } from '../domain/calculation/strategy'
 import HelpStep from './components/HelpStep.vue'
+import LineHelpStep from './components/LineHelpStep.vue'
+import LineStep from './components/LineStep.vue'
 import MissingPartHelpStep from './components/MissingPartHelpStep.vue'
 import MissingPartStep from './components/MissingPartStep.vue'
 import MissionDone from './components/MissionDone.vue'
@@ -39,6 +41,7 @@ const BY_STRATEGY: Record<
   halfOfTen: { understand: RectangleStep, help: RectangleHelpStep },
   cutRows: { understand: RectangleStep, help: RectangleHelpStep },
   slideDigits: { understand: SlideStep, help: SlideHelpStep },
+  overshoot: { understand: LineStep, help: LineHelpStep },
 }
 
 type ActivityOf<Kind extends Step['kind']> = (

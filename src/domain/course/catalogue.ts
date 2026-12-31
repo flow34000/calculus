@@ -1,6 +1,7 @@
 import { crossingTenAdditions, crossingTenSubtractions } from '../calculation/crossingTen'
 import { strategyOf, type Strategy } from '../calculation/strategy'
 import { fiveTimes, sixToNineTimes, threeAndFourTimes } from '../calculation/tables'
+import { ADD_EIGHT_OR_NINE, ADD_EIGHTEEN_TO_THIRTY_NINE } from './overshootTiers'
 import type { Star } from './Star'
 import {
   ONE_DIGIT_TIMES_HUNDRED,
@@ -12,6 +13,7 @@ import {
 export type WorldId = 'moon' | 'earth' | 'mars'
 export type CourseId =
   | 'addition'
+  | 'addNearTens'
   | 'subtraction'
   | 'missingPart'
   | 'timesFive'
@@ -33,6 +35,8 @@ export interface Course {
   readonly title: string
   /** Ses étoiles, dans l'ordre d'apprentissage, qui est aussi celui de la carte. */
   readonly stars: readonly Star[]
+  /** Ce que sa carte précise sur les noms de ses étoiles. Elle les nomme alors. */
+  readonly starsNote?: string
   /** La manière de décomposer ses calculs qu'il enseigne. */
   readonly strategy: Strategy
   /** Faux quand sa mission saute « voir ». */
@@ -68,6 +72,19 @@ export const ADDITION = {
   hasSee: true,
   // Au-delà, on considère qu'elle a compté : la réponse n'est pas encore automatique.
   fluentWithinMs: 8_000,
+  revisits: [],
+} as const satisfies Course
+
+export const ADD_NEAR_TENS = {
+  id: 'addNearTens',
+  world: 'moon',
+  title: 'Ajouter 9, 19, 29…',
+  stars: [ADD_EIGHT_OR_NINE, ADD_EIGHTEEN_TO_THIRTY_NINE],
+  starsNote: '« 18 à 39 » : seulement les nombres finissant par 8 ou 9.',
+  strategy: 'overshoot',
+  hasSee: false,
+  // La moyenne attendue par le programme pour les procédures, saisie comprise (ADR 0006).
+  fluentWithinMs: 12_000,
   revisits: [],
 } as const satisfies Course
 
@@ -151,6 +168,7 @@ export const TIMES_TEN_HUNDRED = {
 /** Chaque parcours, décrit une seule fois. */
 export const CATALOGUE: { readonly [Id in CourseId]: Course & { readonly id: Id } } = {
   addition: ADDITION,
+  addNearTens: ADD_NEAR_TENS,
   subtraction: SUBTRACTION,
   missingPart: MISSING_PART,
   timesFive: TIMES_FIVE,

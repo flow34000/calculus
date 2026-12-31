@@ -6,8 +6,9 @@ export interface Tier {
   readonly id: string
   readonly name: string
   /**
-   * Un calcul de la famille : le nombre tiré à gauche, celui qu'un trou cache à droite. `random`
-   * renvoie un nombre dans [0, 1[, et `avoid` liste les nombres à ne pas tirer.
+   * Un calcul de la famille, avec à gauche le nombre tiré qu'on évite de reposer aussitôt. Un trou
+   * cache le nombre de droite. `random` renvoie un nombre dans [0, 1[, et `avoid` liste les nombres
+   * à ne pas tirer à gauche.
    */
   readonly draw: (random: () => number, avoid?: readonly number[]) => Calculation
 }
