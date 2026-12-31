@@ -34,6 +34,7 @@ describe('catalogue des parcours', () => {
       ['moon', 'Ajouter 9, 19, 29…'],
       ['earth', 'Redescendre à 10'],
       ['earth', 'Trouver ce qui manque'],
+      ['earth', 'Retirer 9, 19, 29…'],
       ['mars', 'Le 5'],
       ['mars', '3 et 4'],
       ['mars', '6 à 9'],

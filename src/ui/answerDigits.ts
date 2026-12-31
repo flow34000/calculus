@@ -4,7 +4,7 @@ import type { Strategy } from '../domain/calculation/strategy'
 const DIGITS: Partial<Record<Strategy, number>> = {
   // Les produits par 10 et 100.
   slideDigits: 4,
-  // Les additions qui passent 100, jusqu'à 138.
+  // Les additions qui passent 100, jusqu'à 138. Le retrait garde le même pavé (ADR 0006).
   overshoot: 3,
 }
 

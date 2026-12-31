@@ -25,13 +25,17 @@ import { signed } from './signed'
 /** `jumps` : les sauts déjà tracés, le grand puis le retour. */
 const props = defineProps<{ parts: Overshoot; jumps: 0 | 1 | 2 }>()
 
-/** La ligne n'est pas à l'échelle : un retour de 1 ou 2 serait trop court pour se voir. */
-const START = 40
-const LANDING = 280
-const RESULT = 180
+/**
+ * La ligne n'est pas à l'échelle : un retour de 1 ou 2 serait trop court pour se voir. Les nombres
+ * y croissent vers la droite : en retirant, tout se place en miroir.
+ */
+const place = (x: number) => (props.parts.jump > 0 ? x : 320 - x)
+const START = computed(() => place(40))
+const LANDING = computed(() => place(280))
+const RESULT = computed(() => place(180))
 /** Le repère 100, entre les deux nombres qu'il sépare. */
-const BEFORE_RESULT = (START + RESULT) / 2
-const AFTER_RESULT = (RESULT + LANDING) / 2
+const BEFORE_RESULT = computed(() => (START.value + RESULT.value) / 2)
+const AFTER_RESULT = computed(() => (RESULT.value + LANDING.value) / 2)
 
 /** Un arc au-dessus de la ligne, sa pointe dans la direction de l'arrivée. */
 function arc(from: number, to: number, top: number, label: string, labelY: number) {
@@ -49,39 +53,40 @@ function arc(from: number, to: number, top: number, label: string, labelY: numbe
 const arcs = computed(() => {
   const { jump, back } = props.parts
   return [
-    arc(START, LANDING, -50, signed(jump), 18),
-    arc(LANDING, RESULT, 62, signed(-back), 74),
+    arc(START.value, LANDING.value, -50, signed(jump), 18),
+    arc(LANDING.value, RESULT.value, 62, signed(back), 74),
   ].slice(0, props.jumps)
 })
 
 const marks = computed(() => {
   const { start, landing, result } = props.parts
   return [
-    { x: START, number: start },
-    { x: LANDING, number: landing },
-    { x: RESULT, number: result },
+    { x: START.value, number: start },
+    { x: LANDING.value, number: landing },
+    { x: RESULT.value, number: result },
   ].slice(0, props.jumps + 1)
 })
 
-/** Le grand saut franchit 100 à l'aller, et le retour peut repasser dessous. */
+/** Le grand saut franchit 100 à l'aller, et le retour peut le repasser. */
 const crosses = computed(() => {
   const { start, landing, result } = props.parts
-  const going = start < 100 && landing > 100
-  return { going, returning: going && result < 100 }
+  const going = (start - 100) * (landing - 100) < 0
+  return { going, returning: going && (result - 100) * (landing - 100) < 0 }
 })
 
 /** Où marquer 100, une fois le grand saut tracé, s'il n'est pas déjà l'un des nombres écrits. */
 const hundred = computed(() => {
   const written = marks.value.some((mark) => mark.number === 100)
   if (props.jumps === 0 || !crosses.value.going || written) return undefined
-  return crosses.value.returning ? AFTER_RESULT : BEFORE_RESULT
+  return crosses.value.returning ? AFTER_RESULT.value : BEFORE_RESULT.value
 })
 
 const description = computed(() => {
   const { start, jump, back, landing, result } = props.parts
   const { going, returning } = crosses.value
-  const jumped = `, on ajoute ${jump} et on arrive à ${landing}${going ? ' en passant 100' : ''}`
-  const cameBack = `, puis on retire ${back}${returning ? ' en repassant 100' : ''} : ${result}`
+  const move = (by: number) => `on ${by > 0 ? 'ajoute' : 'retire'} ${Math.abs(by)}`
+  const jumped = `, ${move(jump)} et on arrive à ${landing}${going ? ' en passant 100' : ''}`
+  const cameBack = `, puis ${move(back)}${returning ? ' en repassant 100' : ''} : ${result}`
   return [
     `Ligne : on part de ${start}`,
     props.jumps > 0 ? jumped : '',

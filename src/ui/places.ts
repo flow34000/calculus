@@ -28,6 +28,7 @@ const COURSE_SLUGS: Record<CourseId, string> = {
   addNearTens: 'ajouter',
   subtraction: 'redescendre',
   missingPart: 'manque',
+  subtractNearTens: 'retirer',
   timesFive: 'cinq',
   timesThreeFour: 'trois-quatre',
   timesSixToNine: 'six-neuf',

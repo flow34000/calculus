@@ -11,6 +11,7 @@ import {
   ADD_NEAR_TENS,
   ADDITION,
   MISSING_PART,
+  SUBTRACT_NEAR_TENS,
   SUBTRACTION,
   TIMES_FIVE,
   TIMES_SIX_TO_NINE,
@@ -1070,6 +1071,98 @@ describe('« Ajouter 9, 19, 29… »', () => {
       '+ 18 à 39, en passant 100',
       '+ 8 ou 9',
       '+ 8 ou 9, en passant 100',
+    ])
+  })
+})
+
+describe('« Retirer 9, 19, 29… »', () => {
+  const placed = () => fakeServices({ ...EMPTY_PROGRESS, testedCourses: ['subtractNearTens'] })
+
+  /** Avance jusqu'à la phase « s'exercer » d'une mission de 5 minutes. */
+  function practising(services = placed()) {
+    const mission = new Mission(services, SUBTRACT_NEAR_TENS)
+    services.clock.set(2)
+    mission.next()
+    return { mission, services }
+  }
+
+  it('pose une question par palier au test de départ, juste en 12 secondes au plus', () => {
+    const services = fakeServices()
+    const mission = new Mission(services, SUBTRACT_NEAR_TENS)
+    let elapsed = 0
+    const asked: [boolean, boolean][] = []
+    for (const seconds of [12, 12.1, 1, 1]) {
+      const { calculation, total, strategy } = ofKind(mission, 'placement')
+      expect([total, strategy]).toEqual([4, 'overshoot'])
+      const { left, right } = calculation
+      asked.push([right >= 18, left >= 100])
+      elapsed += seconds
+      services.clock.set(elapsed / 60)
+      mission.answer(resultOf(calculation))
+    }
+
+    // Petit ou grand nombre retiré, puis le passage de 100.
+    expect(asked).toEqual([
+      [false, false],
+      [true, false],
+      [false, true],
+      [true, true],
+    ])
+    expect(Object.keys(services.repository.load().records)).toEqual([
+      'palier:retrait-8-9',
+      'palier:retrait-8-9-passe-100',
+      'palier:retrait-18-39-passe-100',
+    ])
+    expect(services.repository.load().testedCourses).toEqual(['subtractNearTens'])
+  })
+
+  it('n’a pas de « voir »', () => {
+    const mission = new Mission(placed(), SUBTRACT_NEAR_TENS)
+
+    expect(mission.step.kind).toBe('understand')
+  })
+
+  it('ne pose que « 63 − 29 = ? », sans reposer aussitôt le même départ', () => {
+    const { mission } = practising({ ...placed(), random: seeded(7) })
+
+    let previous: number | undefined
+    for (let question = 0; question < 200; question++) {
+      const { calculation, format } = ofKind(mission, 'practise')
+      expect([calculation.operator, format]).toEqual(['subtract', 'result'])
+      expect([8, 9]).toContain(calculation.right % 10)
+      expect(calculation.left).not.toBe(previous)
+      previous = calculation.left
+      mission.next()
+    }
+  })
+
+  it('ne reprend aucun calcul d’un autre parcours, pas même une addition réussie', () => {
+    const touched = { streak: 1, successDays: ['a'], touched: true, lit: false }
+    // Sous un quart : les autres parcours du retour reprendraient une addition.
+    const services = { ...placed(), random: () => 0 }
+    const records = Object.fromEntries(ADDITION.stars.map((c) => [calculationId(c), touched]))
+    services.repository.save({ ...services.repository.load(), records })
+    const { mission } = practising(services)
+
+    for (let question = 0; question < 8; question++) {
+      expect(ofKind(mission, 'practise').calculation.operator).toBe('subtract')
+      mission.next()
+    }
+  })
+
+  it('termine en nommant les paliers', () => {
+    const { mission, services } = practising()
+    for (let question = 0; question < 4; question++) {
+      mission.answer(resultOf(ofKind(mission, 'practise').calculation))
+      if (question === 3) services.clock.set(5)
+      mission.next()
+    }
+
+    expect(ofKind(mission, 'done').warm.map(starName).toSorted()).toEqual([
+      '− 18 à 39',
+      '− 18 à 39, en passant 100',
+      '− 8 ou 9',
+      '− 8 ou 9, en passant 100',
     ])
   })
 })
